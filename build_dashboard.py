@@ -1,6 +1,12 @@
 import json
+import os
 from datetime import datetime
 import numpy as np
+
+# Privacy-friendly analytics (GoatCounter — no cookies, GDPR-friendly).
+# Uses https://<GOATCOUNTER_CODE>.goatcounter.com; override via env var GOATCOUNTER_CODE
+# or set to "" to disable tracking completely.
+GOATCOUNTER_CODE = os.environ.get("GOATCOUNTER_CODE", "great-llm-race").strip()
 
 # Read monthly and milestones JSON
 with open("monthly.json", "r") as f:
@@ -59,6 +65,19 @@ html_content = f"""<!DOCTYPE html>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <!-- GoatCounter privacy-friendly analytics (no cookies; skipped on local file:// opens) -->
+  <script>
+    (function() {{
+      const gcCode = {json.dumps(GOATCOUNTER_CODE)};
+      if (gcCode && window.location.protocol !== "file:") {{
+        const s = document.createElement("script");
+        s.async = true;
+        s.src = "https://gc.zgo.at/count.js";
+        s.setAttribute("data-goatcounter", `https://${{gcCode}}.goatcounter.com/count`);
+        document.head.appendChild(s);
+      }}
+    }})();
+  </script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
     body {{
@@ -1151,9 +1170,23 @@ html_content = f"""<!DOCTYPE html>
       `;
     }}
 
+    // Privacy-friendly GoatCounter custom event tracker (no-op offline or if disabled)
+    function trackEvent(eventPath, title) {{
+      try {{
+        if (window.goatcounter && typeof window.goatcounter.count === "function") {{
+          window.goatcounter.count({{
+            path: eventPath,
+            title: title || eventPath,
+            event: true
+          }});
+        }}
+      }} catch (e) {{}}
+    }}
+
     // Presets Handler
     document.getElementById("selectPreset").addEventListener("change", (e) => {{
       const p = e.target.value;
+      if (p && p !== "custom") trackEvent(`event/preset/${{p}}`, `Preset: ${{p}}`);
       if (p === "preset_a") {{
         setAxes("gpqa", false, "swe_bench", false);
       }} else if (p === "preset_frontier_2026") {{
@@ -1192,8 +1225,8 @@ html_content = f"""<!DOCTYPE html>
     }}
 
     // Event Listeners
-    selectX.addEventListener("change", (e) => {{ xMetric = e.target.value; document.getElementById("selectPreset").value = "custom"; updateChart(); }});
-    selectY.addEventListener("change", (e) => {{ yMetric = e.target.value; document.getElementById("selectPreset").value = "custom"; updateChart(); }});
+    selectX.addEventListener("change", (e) => {{ xMetric = e.target.value; document.getElementById("selectPreset").value = "custom"; updateChart(); trackEvent(`event/axes/${{xMetric}}-vs-${{yMetric}}`, `Axes: ${{xMetric}} vs ${{yMetric}}`); }});
+    selectY.addEventListener("change", (e) => {{ yMetric = e.target.value; document.getElementById("selectPreset").value = "custom"; updateChart(); trackEvent(`event/axes/${{xMetric}}-vs-${{yMetric}}`, `Axes: ${{xMetric}} vs ${{yMetric}}`); }});
     document.getElementById("chkLogX").addEventListener("change", (e) => {{ logX = e.target.checked; updateChart(); }});
     document.getElementById("chkLogY").addEventListener("change", (e) => {{ logY = e.target.checked; updateChart(); }});
     document.getElementById("selectSize").addEventListener("change", (e) => {{ sizeMetric = e.target.value; updateChart(); }});
@@ -1320,6 +1353,7 @@ html_content = f"""<!DOCTYPE html>
       slider.value = currentMonthIdx;
       updateTimelineDisplay();
       updateChart();
+      trackEvent(`event/milestones/chapter-${{ch.id}}`, `Milestone: ${{ch.title}}`);
     }}
 
     document.getElementById("btnStoryPrev").addEventListener("click", () => {{
@@ -1430,6 +1464,10 @@ html_content = f"""<!DOCTYPE html>
       renderPositiveTrendUI();
       document.getElementById("selectPreset").value = "custom";
       setAxes(t.x, t.logX, t.y, t.logY);
+      trackEvent(
+        autoPlay ? `event/positive-trends/replay-${{currentTrendIdx + 1}}` : `event/positive-trends/theme-${{currentTrendIdx + 1}}`,
+        `Positive Trend: ${{t.short}}`
+      );
       if (autoPlay) {{
         pauseAnimation();
         currentMonthIdx = Math.min(t.startMonthIdx, MONTH_STRINGS.length - 1);
@@ -1442,7 +1480,10 @@ html_content = f"""<!DOCTYPE html>
 
     btnStoryMode.addEventListener("click", () => {{
       const next = !storyMode;
-      if (next) setPositiveTrendsVisible(false);
+      if (next) {{
+        setPositiveTrendsVisible(false);
+        trackEvent("event/milestones/open", "Open Milestones");
+      }}
       setStoryVisible(next);
     }});
 
@@ -1450,7 +1491,10 @@ html_content = f"""<!DOCTYPE html>
 
     btnPositiveTrends.addEventListener("click", () => {{
       const next = !positiveTrendsMode;
-      if (next) setStoryVisible(false);
+      if (next) {{
+        setStoryVisible(false);
+        trackEvent("event/positive-trends/open", "Open Positive Trends");
+      }}
       setPositiveTrendsVisible(next);
     }});
 
@@ -1487,6 +1531,7 @@ html_content = f"""<!DOCTYPE html>
 
     function playAnimation() {{
       isPlaying = true;
+      trackEvent("event/play-timeline", "Play Timeline Animation");
       btnPlay.innerHTML = '<i class="fa-solid fa-pause"></i>';
       btnPlay.className = "w-8 h-8 rounded-lg bg-red-600 hover:bg-red-700 text-white flex items-center justify-center text-xs shadow-sm transition";
       if (currentMonthIdx >= MONTH_STRINGS.length - 1) {{
@@ -1523,6 +1568,7 @@ html_content = f"""<!DOCTYPE html>
     document.getElementById("btnToggleTable").addEventListener("click", () => {{
       document.getElementById("tableSection").classList.remove("hidden");
       renderMilestonesTable();
+      trackEvent("event/data-table/open", "Open Data Table");
     }});
     document.getElementById("btnCloseTable").addEventListener("click", () => {{
       document.getElementById("tableSection").classList.add("hidden");
@@ -1540,6 +1586,7 @@ html_content = f"""<!DOCTYPE html>
 
     function openAboutModal() {{
       if (aboutModal) aboutModal.classList.remove("hidden");
+      trackEvent("event/about/open", "Open About Modal");
     }}
     function closeAboutModal() {{
       if (aboutModal) aboutModal.classList.add("hidden");
@@ -2055,6 +2102,7 @@ html_content = f"""<!DOCTYPE html>
       const originalMonth = currentMonthIdx;
       const fmt = document.querySelector("input[name=exportFmt]:checked").value;
       const [W, H] = document.getElementById("exportResolution").value.split("x").map(Number);
+      trackEvent(`event/export/${{fmt}}-${{W}}x${{H}}`, `Export ${{fmt.toUpperCase()}} (${{W}}x${{H}})`);
       const speedSetting = document.getElementById("exportSpeed").value;
       const includeHeader = document.getElementById("chkExportHeader").checked;
       const holdEnd = document.getElementById("chkExportPauseEnd").checked;
