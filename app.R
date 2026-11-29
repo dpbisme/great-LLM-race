@@ -434,6 +434,7 @@ ui <- page_sidebar(
     div(
       class = "d-flex align-items-center gap-2",
       div(class = "form-check form-switch mb-0 me-2", checkboxInput("story_mode", "📖 Milestones", value = TRUE)),
+      div(class = "form-check form-switch mb-0 me-2", checkboxInput("positive_trends", "🌱 Positive Trends", value = FALSE)),
       actionButton(
         "btn_export_video",
         "🎥 Export Video / GIF",
@@ -830,6 +831,12 @@ ui <- page_sidebar(
       conditionalPanel(
         condition = "input.story_mode",
         uiOutput("story_card_ui")
+      ),
+
+      # Positive Trends (Factfulness / OWID Lens) Card
+      conditionalPanel(
+        condition = "input.positive_trends",
+        uiOutput("positive_trends_ui")
       ),
       
       # Main Plotly Card
@@ -1252,6 +1259,88 @@ server <- function(input, output, session) {
     updateCheckboxGroupInput(session, "families", selected = character(0))
   })
   
+  # ----------------------------------------------------------------------------
+  # Positive Trends (Factfulness / OWID Lens) Controller
+  # ----------------------------------------------------------------------------
+  positive_trends_list <- list(
+    list(short = "1. Democratization", stat = "Hollow rings close the frontier gap",
+         title = "The Great Democratization: Open-Weight Parity",
+         description = "In 2020–2023, frontier intelligence lived exclusively behind closed commercial APIs (solid discs). Watch the hollow rings (Llama, Mistral, Qwen, DeepSeek) surge upward from 2024 onward—bringing PhD-level science and coding to universities and researchers on local hardware.",
+         x = "gpqa", x_log = FALSE, y = "swe_bench", y_log = FALSE),
+    list(short = "2. 100× Cost Collapse", stat = "22k -> 5M+ tokens per $1",
+         title = "The 100× Collapse in the Cost of Expertise",
+         description = "In 2023, GPT-4-class reasoning cost $45/1M tokens (~22k tokens/$). Within three years, far more capable models deliver millions of tokens per dollar—turning expert tutoring, coding, and data analysis into a global public utility.",
+         x = "tokens_per_dollar", x_log = TRUE, y = "arena_elo", y_log = FALSE),
+    list(short = "3. Doing More With Less", stat = "3B–37B active MoE params",
+         title = "Efficiency Over Brute Force: Sparse MoE",
+         description = "Sparse Mixture-of-Experts architectures (DeepSeek activating 37B of 671B params; Qwen 3.6 activating 3B) decouple intelligence from inference compute—delivering faster, greener AI on smaller silicon.",
+         x = "active_params_b", x_log = FALSE, y = "tokens_per_sec", y_log = FALSE),
+    list(short = "4. Scientific Discovery", stat = "129 multi-stage genomics tasks",
+         title = "From Chatbots to Real Biomedical & Scientific Discovery",
+         description = "Pairing PhD science (GPQA Diamond) with GeneBench-Pro shows AI crossing from Q&A trivia into multi-stage genomics, quantitative biology, and translational biomedicine.",
+         x = "gpqa", x_log = FALSE, y = "genebench_pro", y_log = FALSE),
+    list(short = "5. Global Pluralism", stat = "8 labs • 3 continents • no monopoly",
+         title = "Global Competition Prevents a Single-Lab Monopoly",
+         description = "Across US labs (OpenAI, Anthropic, Google, Meta, xAI), Europe (Mistral), and China (DeepSeek, Qwen), no single organization holds a permanent lead—keeping competition fierce, weights open, and prices falling.",
+         x = "gpqa", x_log = FALSE, y = "swe_bench", y_log = FALSE)
+  )
+
+  selected_trend <- reactiveVal(1)
+
+  apply_trend <- function(idx) {
+    selected_trend(idx)
+    t <- positive_trends_list[[idx]]
+    updateSelectInput(session, "x_metric", selected = t$x)
+    updateCheckboxInput(session, "x_log", value = t$x_log)
+    updateSelectInput(session, "y_metric", selected = t$y)
+    updateCheckboxInput(session, "y_log", value = t$y_log)
+  }
+
+  observeEvent(input$positive_trends, {
+    if (isTRUE(input$positive_trends)) {
+      updateCheckboxInput(session, "story_mode", value = FALSE)
+      apply_trend(selected_trend())
+    }
+  }, ignoreInit = TRUE)
+
+  observeEvent(input$story_mode, {
+    if (isTRUE(input$story_mode)) {
+      updateCheckboxInput(session, "positive_trends", value = FALSE)
+    }
+  }, ignoreInit = TRUE)
+
+  observeEvent(input$btn_pt1, { apply_trend(1) })
+  observeEvent(input$btn_pt2, { apply_trend(2) })
+  observeEvent(input$btn_pt3, { apply_trend(3) })
+  observeEvent(input$btn_pt4, { apply_trend(4) })
+  observeEvent(input$btn_pt5, { apply_trend(5) })
+
+  output$positive_trends_ui <- renderUI({
+    idx <- selected_trend()
+    t <- positive_trends_list[[idx]]
+    pill_btns <- lapply(seq_along(positive_trends_list), function(i) {
+      is_sel <- (i == idx)
+      actionButton(
+        paste0("btn_pt", i),
+        positive_trends_list[[i]]$short,
+        class = if (is_sel) "btn btn-xs btn-success fw-bold py-0 px-2" else "btn btn-xs btn-outline-light py-0 px-2",
+        style = "font-size: 0.72rem; height: 24px;"
+      )
+    })
+    tags$div(
+      class = "mb-2 px-3 py-2 rounded-3 shadow-sm text-white",
+      style = "background: linear-gradient(135deg, #064e3b 0%, #115e59 55%, #0f172a 100%); border: 1px solid #047857;",
+      div(class = "d-flex flex-wrap align-items-center gap-1 pb-2 mb-1 border-bottom border-light border-opacity-25", pill_btns),
+      div(
+        class = "d-flex align-items-center flex-wrap gap-2 mb-1",
+        tags$span(class = "badge", style = "background-color: rgba(16, 185, 129, 0.25); color: #a7f3d0; border: 1px solid rgba(52, 211, 153, 0.4); font-size: 0.68rem; text-transform: uppercase;", "🌱 Factfulness Lens"),
+        tags$span(class = "badge", style = "background-color: rgba(20, 184, 166, 0.25); color: #99f6e4; font-size: 0.68rem;", t$stat),
+        tags$span(t$title, class = "fw-bold text-white", style = "font-size: 0.90rem;")
+      ),
+      p(t$description, class = "small mb-0", style = "color: #d1fae5; font-size: 0.80rem;")
+    )
+  })
+
   # ----------------------------------------------------------------------------
   # Story Mode & Landmark Chapters Controller
   # ----------------------------------------------------------------------------

@@ -62,6 +62,10 @@
           <i class="fa-solid fa-book-open"></i>
           <span>Milestones</span>
         </button>
+        <button id="btnPositiveTrends" class="px-3 py-1 text-xs font-semibold rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition flex items-center space-x-1.5 shadow-sm">
+          <i class="fa-solid fa-seedling"></i>
+          <span>Positive Trends</span>
+        </button>
         <button id="btnToggleTable" class="px-3 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition border border-slate-200">
           <i class="fa-solid fa-table me-1"></i> Data
         </button>
@@ -357,6 +361,49 @@
               <i class="fa-solid fa-sliders text-[10px]"></i>
               <span id="lblRecommendedPreset">Apply Recommended Axes</span>
             </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Positive Trends (Factfulness / OWID Lens) Callout Card -->
+      <div id="positiveTrendsCard" class="hidden bg-gradient-to-r from-emerald-950 via-teal-950 to-slate-900 text-white p-4 rounded-xl border border-emerald-800/60 shadow-md relative overflow-hidden transition-all duration-300">
+        <div class="absolute -right-10 -bottom-10 w-44 h-44 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none"></div>
+
+        <div class="space-y-2.5 relative z-10">
+          <!-- Trend Selector Pills + Nav -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-emerald-800/50">
+            <div id="ptPills" class="flex flex-wrap items-center gap-1.5 text-[11px]"></div>
+            <div class="flex items-center space-x-1.5 shrink-0">
+              <button id="btnPtPrev" class="px-2 py-1 text-xs rounded-lg bg-emerald-900/70 hover:bg-emerald-800 text-emerald-100 border border-emerald-700/60 transition" title="Previous Theme">
+                <i class="fa-solid fa-arrow-left"></i>
+              </button>
+              <button id="btnPtNext" class="px-2 py-1 text-xs rounded-lg bg-emerald-900/70 hover:bg-emerald-800 text-emerald-100 border border-emerald-700/60 transition" title="Next Theme">
+                <i class="fa-solid fa-arrow-right"></i>
+              </button>
+              <button id="btnClosePt" class="w-6 h-6 rounded-lg bg-emerald-900/70 hover:bg-emerald-800 text-emerald-300 hover:text-white flex items-center justify-center text-xs transition ml-1" title="Hide Positive Trends">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Active Trend Content -->
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="space-y-1 flex-1 min-w-[280px]">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/25 text-emerald-200 border border-emerald-400/40 uppercase tracking-wide">
+                  <i class="fa-solid fa-seedling mr-1"></i>Factfulness Lens
+                </span>
+                <span id="ptStatBadge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-teal-500/20 text-teal-200 border border-teal-400/30"></span>
+              </div>
+              <h3 id="ptTitle" class="text-base font-bold text-white tracking-tight leading-snug"></h3>
+              <p id="ptDescription" class="text-xs text-emerald-100/85 leading-relaxed font-normal"></p>
+            </div>
+            <div class="flex flex-col sm:items-end justify-end shrink-0">
+              <button id="btnPtAnimate" class="text-[11px] px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold shadow-sm transition flex items-center space-x-1.5">
+                <i class="fa-solid fa-play text-[10px]"></i>
+                <span>Replay This Trend</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -1241,22 +1288,124 @@
     // Story Mode Visibility Toggle
     const btnStoryMode = document.getElementById("btnStoryMode");
     const storyCard = document.getElementById("storyCard");
-    btnStoryMode.addEventListener("click", () => {
-      storyMode = !storyMode;
-      if (storyMode) {
+    const btnPositiveTrends = document.getElementById("btnPositiveTrends");
+    const positiveTrendsCard = document.getElementById("positiveTrendsCard");
+
+    // Positive Trends (Hans Rosling / Our World in Data Factfulness Themes)
+    const POSITIVE_TRENDS = [
+      {
+        short: "1. Democratization",
+        stat: "Hollow rings close the frontier gap",
+        title: "The Great Democratization: Open-Weight Parity",
+        description: "In 2020–2023, frontier intelligence lived exclusively behind closed commercial APIs (solid discs). Watch the hollow rings (Llama, Mistral, Qwen, DeepSeek) surge upward from 2024 onward—bringing PhD-level science and coding to universities, hospitals, and independent researchers on local hardware.",
+        x: "gpqa", logX: false, y: "swe_bench", logY: false, startMonthIdx: 33
+      },
+      {
+        short: "2. 100× Cost Collapse",
+        stat: "22k ➔ 5M+ tokens per $1",
+        title: "The 100× Collapse in the Cost of Expertise",
+        description: "In 2023, GPT-4-class reasoning cost $45 per million tokens (~22k tokens/$). Within three years, far more capable models deliver millions of tokens per dollar—turning expert tutoring, translation, coding, and data analysis from a luxury product into a global public utility.",
+        x: "tokens_per_dollar", logX: true, y: "arena_elo", logY: false, startMonthIdx: 33
+      },
+      {
+        short: "3. Doing More With Less",
+        stat: "3B–37B active MoE params",
+        title: "Efficiency Over Brute Force: Sparse MoE",
+        description: "Early AI progress looked like an unsustainable 'bigger is always better' race. Sparse Mixture-of-Experts architectures (DeepSeek activating 37B of 671B params; Qwen 3.6 activating just 3B) decouple intelligence from inference compute—delivering faster, greener AI on smaller silicon.",
+        x: "active_params_b", logX: false, y: "tokens_per_sec", logY: false, startMonthIdx: 42
+      },
+      {
+        short: "4. Scientific Discovery",
+        stat: "129 multi-stage genomics tasks",
+        title: "From Chatbots to Real Biomedical & Scientific Discovery",
+        description: "Pairing PhD science (GPQA Diamond) with GeneBench-Pro shows AI crossing from Q&A trivia into multi-stage genomics, quantitative biology, and translational biomedicine—acting as a force multiplier for small academic labs tackling complex biological datasets.",
+        x: "gpqa", logX: false, y: "genebench_pro", logY: false, startMonthIdx: 69
+      },
+      {
+        short: "5. Global Pluralism",
+        stat: "8 labs • 3 continents • no monopoly",
+        title: "Global Competition Prevents a Single-Lab Monopoly",
+        description: "Across US labs (OpenAI, Anthropic, Google, Meta, xAI), Europe (Mistral), and China (DeepSeek, Qwen), no single organization holds a permanent lead. Every breakthrough is matched within months—keeping competition fierce, weights open, and prices falling.",
+        x: "gpqa", logX: false, y: "swe_bench", logY: false, startMonthIdx: 33
+      }
+    ];
+
+    let positiveTrendsMode = false;
+    let currentTrendIdx = 0;
+
+    function setStoryVisible(visible) {
+      storyMode = visible;
+      if (visible) {
         storyCard.classList.remove("hidden");
         btnStoryMode.className = "px-3 py-1 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm transition flex items-center space-x-1.5";
       } else {
         storyCard.classList.add("hidden");
         btnStoryMode.className = "px-3 py-1 text-xs font-semibold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition flex items-center space-x-1.5 shadow-sm";
       }
+    }
+
+    function setPositiveTrendsVisible(visible) {
+      positiveTrendsMode = visible;
+      if (visible) {
+        positiveTrendsCard.classList.remove("hidden");
+        btnPositiveTrends.className = "px-3 py-1 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm transition flex items-center space-x-1.5";
+        applyPositiveTrend(currentTrendIdx, false);
+      } else {
+        positiveTrendsCard.classList.add("hidden");
+        btnPositiveTrends.className = "px-3 py-1 text-xs font-semibold rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition flex items-center space-x-1.5 shadow-sm";
+      }
+    }
+
+    function renderPositiveTrendUI() {
+      const t = POSITIVE_TRENDS[currentTrendIdx];
+      document.getElementById("ptStatBadge").innerText = t.stat;
+      document.getElementById("ptTitle").innerText = t.title;
+      document.getElementById("ptDescription").innerText = t.description;
+      const pills = document.getElementById("ptPills");
+      pills.innerHTML = POSITIVE_TRENDS.map((item, idx) => `
+        <button class="pt-pill px-2.5 py-1 rounded-lg border transition ${idx === currentTrendIdx ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-bold shadow-sm' : 'bg-emerald-950/60 text-emerald-200 border-emerald-800 hover:bg-emerald-900/70 font-medium'}" data-pt="${idx}">
+          ${item.short}
+        </button>
+      `).join("");
+      pills.querySelectorAll(".pt-pill").forEach(btn => {
+        btn.addEventListener("click", () => applyPositiveTrend(parseInt(btn.dataset.pt), false));
+      });
+    }
+
+    function applyPositiveTrend(idx, autoPlay) {
+      currentTrendIdx = (idx + POSITIVE_TRENDS.length) % POSITIVE_TRENDS.length;
+      const t = POSITIVE_TRENDS[currentTrendIdx];
+      renderPositiveTrendUI();
+      document.getElementById("selectPreset").value = "custom";
+      setAxes(t.x, t.logX, t.y, t.logY);
+      if (autoPlay) {
+        pauseAnimation();
+        currentMonthIdx = Math.min(t.startMonthIdx, MONTH_STRINGS.length - 1);
+        slider.value = currentMonthIdx;
+        updateTimelineDisplay();
+        updateChart(0);
+        playAnimation();
+      }
+    }
+
+    btnStoryMode.addEventListener("click", () => {
+      const next = !storyMode;
+      if (next) setPositiveTrendsVisible(false);
+      setStoryVisible(next);
     });
 
-    document.getElementById("btnCloseStory").addEventListener("click", () => {
-      storyMode = false;
-      storyCard.classList.add("hidden");
-      btnStoryMode.className = "px-3 py-1 text-xs font-semibold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition flex items-center space-x-1.5 shadow-sm";
+    document.getElementById("btnCloseStory").addEventListener("click", () => setStoryVisible(false));
+
+    btnPositiveTrends.addEventListener("click", () => {
+      const next = !positiveTrendsMode;
+      if (next) setStoryVisible(false);
+      setPositiveTrendsVisible(next);
     });
+
+    document.getElementById("btnClosePt").addEventListener("click", () => setPositiveTrendsVisible(false));
+    document.getElementById("btnPtPrev").addEventListener("click", () => applyPositiveTrend(currentTrendIdx - 1, false));
+    document.getElementById("btnPtNext").addEventListener("click", () => applyPositiveTrend(currentTrendIdx + 1, false));
+    document.getElementById("btnPtAnimate").addEventListener("click", () => applyPositiveTrend(currentTrendIdx, true));
 
     // Play/Pause Animation
     const btnPlay = document.getElementById("btnPlay");
