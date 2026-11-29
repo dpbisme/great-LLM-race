@@ -35,8 +35,9 @@ if (!file.exists(csv_path)) {
 raw_data <- read.csv(csv_path, stringsAsFactors = FALSE)
 raw_data$release_date <- as.Date(raw_data$release_date)
 
-# Sequence of 76 consecutive months (June 2020 through September 2026)
-all_months <- seq(as.Date("2020-06-01"), as.Date("2026-09-01"), by = "month")
+# Dynamic monthly sequence (June 2020 through max of Sep 2026 or latest model release)
+end_month <- max(as.Date("2026-09-01"), as.Date(format(max(raw_data$release_date), "%Y-%m-01")))
+all_months <- seq(as.Date("2020-06-01"), end_month, by = "month")
 m_str_levels <- format(all_months, "%b %Y")
 
 # List of numeric metrics for smooth interpolation

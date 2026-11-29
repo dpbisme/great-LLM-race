@@ -12,6 +12,13 @@ with open("milestones.json", "r") as f:
 with open("omggif.min.js", "r") as f:
     omggif_js = f.read()
 
+# Dynamic timeline metadata derived from monthly_data
+max_month_idx = max(row["month_idx"] for row in monthly_data) - 1
+total_months = max_month_idx + 1
+latest_row = max(monthly_data, key=lambda r: r["month_idx"])
+latest_month_str = latest_row["month"]
+latest_year = latest_row["date"][:4]
+
 # Compute smooth interpolated metric trajectories across months
 num_cols = ["gpqa", "swe_bench", "arena_elo", "cost_per_m", "tokens_per_dollar", 
             "tokens_per_sec", "mmlu_pro", "mmlu", "coding", "params_b",
@@ -266,7 +273,7 @@ html_content = f"""<!DOCTYPE html>
           </div>
           <div class="overflow-hidden">
             <p class="text-[11px] text-slate-500 font-semibold uppercase">Timeline Month</p>
-            <p id="kpiMonth" class="text-sm font-bold text-slate-800 truncate">Sep 2026</p>
+            <p id="kpiMonth" class="text-sm font-bold text-slate-800 truncate">{latest_month_str}</p>
           </div>
         </div>
 
@@ -315,7 +322,7 @@ html_content = f"""<!DOCTYPE html>
             <button id="btnNext" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-xs transition">
               <i class="fa-solid fa-forward-step"></i>
             </button>
-            <span class="text-xs font-bold text-slate-700 ml-1" id="lblCurrentMonth">Sep 2026</span>
+            <span class="text-xs font-bold text-slate-700 ml-1" id="lblCurrentMonth">{latest_month_str}</span>
           </div>
 
           <!-- Landmark Chapter Badges -->
@@ -326,12 +333,12 @@ html_content = f"""<!DOCTYPE html>
             <button class="chapter-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-white text-slate-700 font-medium transition" data-chapter="3">4. Open Source (2024)</button>
             <button class="chapter-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-white text-slate-700 font-medium transition" data-chapter="4">5. 2M & Sonnet (2024)</button>
             <button class="chapter-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-white text-slate-700 font-medium transition" data-chapter="5">6. Reasoning (o1 & R1)</button>
-            <button class="chapter-btn px-2.5 py-1 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 font-semibold hover:bg-blue-100 transition" data-chapter="6">7. Frontier 2026</button>
+            <button class="chapter-btn px-2.5 py-1 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 font-semibold hover:bg-blue-100 transition" data-chapter="6">7. Frontier {latest_year}</button>
           </div>
         </div>
 
         <div class="pt-1">
-          <input id="timelineSlider" type="range" min="0" max="75" value="75" class="w-full slider" />
+          <input id="timelineSlider" type="range" min="0" max="{max_month_idx}" value="{max_month_idx}" class="w-full slider" />
         </div>
       </div>
 
@@ -756,7 +763,7 @@ html_content = f"""<!DOCTYPE html>
             </label>
             <label class="flex items-center space-x-2 text-xs text-slate-700 cursor-pointer">
               <input id="chkExportPauseEnd" type="checkbox" checked class="rounded text-indigo-600 focus:ring-indigo-500 h-3.5 w-3.5" />
-              <span>Hold Final Frame (2s at Sep 2026)</span>
+              <span>Hold Final Frame (2s at {latest_month_str})</span>
             </label>
           </div>
         </div>
@@ -766,7 +773,7 @@ html_content = f"""<!DOCTYPE html>
           <div class="flex justify-between items-center text-xs font-semibold">
             <span id="exportStatusText" class="text-indigo-700 flex items-center space-x-1.5">
               <i class="fa-solid fa-spinner fa-spin text-indigo-600"></i>
-              <span>Rendering frame 1 of 76...</span>
+              <span>Rendering frame 1 of {total_months}...</span>
             </span>
             <span id="exportPercentText" class="text-slate-600">0%</span>
           </div>
@@ -967,7 +974,7 @@ html_content = f"""<!DOCTYPE html>
         chapter: "Chapter 7 of 7",
         title: "Frontier Convergence: The 2026 Horizon",
         date: "September 2026",
-        month_idx: 75,
+        month_idx: {max_month_idx},
         badge: "Present Frontier",
         badgeColor: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
         headline: "Ubiquitous reasoning, 4M context, and open-weight parity",
@@ -979,7 +986,7 @@ html_content = f"""<!DOCTYPE html>
     ];
 
     // State
-    let currentMonthIdx = 75; // Sep 2026
+    let currentMonthIdx = {max_month_idx}; // {latest_month_str}
     let currentChapterIdx = 6;
     let storyMode = true;
     let xMetric = "gpqa";
