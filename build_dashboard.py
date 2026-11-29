@@ -738,12 +738,13 @@ html_content = f"""<!DOCTYPE html>
             <span>Data Curation & Temporal Processing Pipeline</span>
           </div>
           <p class="text-slate-600 leading-normal">
-            The underlying master dataset records 69 verified frontier and open-weight release milestones across 8 flagship model families spanning 76 consecutive months (June 2020 through September 2026).
+            The underlying master dataset records {len(milestones_data)} verified frontier and open-weight release milestones across 8 flagship model families spanning {total_months} consecutive months (June 2020 through {latest_month_str}).
           </p>
           <ul class="list-disc list-inside space-y-1 text-[11px] text-slate-500">
             <li><strong class="text-slate-700">Discrete Milestone Mode:</strong> Preserves authentic step-function jumps, where each model family maintains its incumbent capabilities until a newer family version is formally released.</li>
             <li><strong class="text-slate-700">Continuous Smooth Mode:</strong> Applies piece-wise linear spline interpolation across months to visualize the steady industry capability velocity and frontier progression.</li>
-            <li><strong class="text-slate-700">Story Mode Landmark Chapters:</strong> Provides curated historical perspectives with synchronized preset axes corresponding to major AI inflection points (Emergence, ChatGPT, GPT-4, Open Source Boom, Long Context, Reasoning Era, and Frontier 2026).</li>
+            <li><strong class="text-slate-700">True-Null Sparse Benchmarks:</strong> Modern unsaturated benchmarks (GeneBench-Pro, HLE, FrontierMath, Terminal-Bench, AA Intelligence Index) store unevaluated historical models as true nulls rather than artificial zeros, cleanly hiding families on those axes until a real score exists.</li>
+            <li><strong class="text-slate-700">Automated Weekly Sync:</strong> GitHub Actions periodically syncs live pricing, throughput, benchmark scores, and newly released flagship models from OpenRouter, Epoch AI Benchmark Hub, and Artificial Analysis API v2.</li>
           </ul>
         </section>
 

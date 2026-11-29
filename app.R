@@ -972,6 +972,53 @@ ui <- page_sidebar(
                     tags$td("Princeton SWE-bench Official Leaderboard & developer verified evaluation submissions.")
                   ),
                   tags$tr(
+                    tags$td(tags$b("GeneBench-Pro (%)")),
+                    tags$td(
+                      "OpenAI (2026)", tags$br(),
+                      tags$a(href = "https://www.biorxiv.org/content/10.64898/2026.06.29.735386v2", target = "_blank", class = "text-decoration-none", "bioRxiv:735386v2"),
+                      " | ",
+                      tags$a(href = "https://openai.com/index/introducing-genebench-pro/", target = "_blank", class = "text-decoration-none", "OpenAI")
+                    ),
+                    tags$td("129 multi-stage computational biology, genomics, and translational biomedicine analysis tasks scored on strict end-to-end pass rate. Unevaluated models are stored as true nulls."),
+                    tags$td("GeneBench-Pro preprint & third-party evaluations (Artificial Analysis / Mercor).")
+                  ),
+                  tags$tr(
+                    tags$td(tags$b("Humanity's Last Exam (HLE %)")),
+                    tags$td(
+                      "Center for AI Safety & Scale AI (2025)", tags$br(),
+                      tags$a(href = "https://agi.safe.ai/", target = "_blank", class = "text-decoration-none", "agi.safe.ai")
+                    ),
+                    tags$td("Search-resistant, expert-authored frontier questions across 100+ academic disciplines designed to remain unsaturated beyond GPQA and MMLU-Pro."),
+                    tags$td("Artificial Analysis API v2 & Epoch AI Benchmark Hub.")
+                  ),
+                  tags$tr(
+                    tags$td(tags$b("FrontierMath (%)")),
+                    tags$td(
+                      "Epoch AI (2024–2026)", tags$br(),
+                      tags$a(href = "https://epoch.ai/frontiermath", target = "_blank", class = "text-decoration-none", "epoch.ai/frontiermath")
+                    ),
+                    tags$td("Unpublished, research-level mathematics problems authored by professional mathematicians to test deep reasoning beyond saturated AIME/MATH suites."),
+                    tags$td("Epoch AI Benchmark Hub & Artificial Analysis API v2.")
+                  ),
+                  tags$tr(
+                    tags$td(tags$b("Terminal-Bench (%)")),
+                    tags$td(
+                      "Stanford / Laude Institute (2025–2026)", tags$br(),
+                      tags$a(href = "https://www.tbench.ai/", target = "_blank", class = "text-decoration-none", "tbench.ai")
+                    ),
+                    tags$td("End-to-end autonomous command-line, DevOps, and systems engineering tasks executed inside real container environments."),
+                    tags$td("Artificial Analysis API v2 & Epoch AI Benchmark Hub.")
+                  ),
+                  tags$tr(
+                    tags$td(tags$b("AA Intelligence Index")),
+                    tags$td(
+                      "Artificial Analysis", tags$br(),
+                      tags$a(href = "https://artificialanalysis.ai/", target = "_blank", class = "text-decoration-none", "artificialanalysis.ai")
+                    ),
+                    tags$td("Composite non-saturating intelligence index aggregating reasoning, coding, math, and knowledge evaluations on a unified scale."),
+                    tags$td("Artificial Analysis Data API v2.")
+                  ),
+                  tags$tr(
                     tags$td(tags$b("AIME 2024 (%)")),
                     tags$td(
                       "Mathematical Association of America (MAA)", tags$br(),
@@ -1110,13 +1157,14 @@ ui <- page_sidebar(
           ),
           card_body(
             p(
-              "The underlying master dataset (", tags$code("llm_comprehensive_metrics.csv"), ") records 69 verified frontier and open-weight release milestones across 8 flagship model families spanning 76 consecutive months (June 2020 through September 2026)."
+              "The underlying master dataset (", tags$code("llm_comprehensive_metrics.csv"), ") records ", nrow(raw_data), " verified frontier and open-weight release milestones across 8 flagship model families spanning ", length(all_months), " consecutive months (June 2020 through ", tail(m_str_levels, 1), ")."
             ),
             tags$ul(
               class = "small text-muted mb-0",
               tags$li(tags$b("Discrete Milestone Mode: "), "Preserves authentic step-function jumps, where each model family maintains its incumbent capabilities until a newer family version is formally released."),
               tags$li(tags$b("Continuous Smooth Mode: "), "Applies piece-wise linear spline interpolation across months to visualize the steady industry capability velocity and frontier progression."),
-              tags$li(tags$b("Story Mode Landmark Chapters: "), "Provides curated historical perspectives with synchronized preset axes corresponding to major AI inflection points (Emergence, ChatGPT, GPT-4, Open Source Boom, Long Context, Reasoning Era, and Frontier 2026).")
+              tags$li(tags$b("True-Null Sparse Benchmarks: "), "Modern unsaturated benchmarks (GeneBench-Pro, HLE, FrontierMath, Terminal-Bench, AA Intelligence Index) store unevaluated historical models as true nulls rather than artificial zeros, cleanly hiding families on those axes until a real score exists."),
+              tags$li(tags$b("Automated Weekly Sync: "), "GitHub Actions periodically syncs live pricing, throughput, benchmark scores, and newly released flagship models from OpenRouter, Epoch AI Benchmark Hub, and Artificial Analysis API v2.")
             )
           )
         )
