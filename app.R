@@ -43,8 +43,9 @@ m_str_levels <- format(all_months, "%b %Y")
 # List of numeric metrics for smooth interpolation
 num_metrics <- c("gpqa", "swe_bench", "arena_elo", "cost_per_m", "tokens_per_dollar",
                  "tokens_per_sec", "mmlu_pro", "mmlu", "coding", "params_b",
-                 "aime_2024", "context_k", "active_params_b", "math_500", "genebench_pro")
-nullable_metrics <- c("genebench_pro")
+                 "aime_2024", "context_k", "active_params_b", "math_500", "genebench_pro",
+                 "hle", "frontier_math", "terminal_bench", "aa_index")
+nullable_metrics <- c("genebench_pro", "hle", "frontier_math", "terminal_bench", "aa_index")
 
 # Expand each family forward across all months from its inception
 expanded_list <- list()
@@ -158,6 +159,34 @@ metric_defs <- list(
     default_log = FALSE,
     min = 0, max = 55
   ),
+  "hle" = list(
+    label = "Expert Frontier Knowledge (Humanity's Last Exam %)",
+    short = "HLE (%)",
+    unit = "%",
+    default_log = FALSE,
+    min = 0, max = 70
+  ),
+  "frontier_math" = list(
+    label = "Research-Level Math (FrontierMath %)",
+    short = "FrontierMath (%)",
+    unit = "%",
+    default_log = FALSE,
+    min = 0, max = 70
+  ),
+  "terminal_bench" = list(
+    label = "Autonomous CLI & Systems Engineering (Terminal-Bench %)",
+    short = "Terminal-Bench (%)",
+    unit = "%",
+    default_log = FALSE,
+    min = 0, max = 90
+  ),
+  "aa_index" = list(
+    label = "Composite Intelligence (AA Intelligence Index)",
+    short = "AA Index",
+    unit = "",
+    default_log = FALSE,
+    min = 0, max = 105
+  ),
   "aime_2024" = list(
     label = "Olympiad Math Reasoning (AIME 2024 pass@1 %)",
     short = "AIME 2024 (%)",
@@ -254,6 +283,10 @@ get_metric_range <- function(metric_name, is_log = FALSE) {
     "gpqa" = if (is_log) c(log10(10), log10(105)) else c(10, 105),
     "swe_bench" = if (is_log) c(log10(1), log10(95)) else c(-3, 90),
     "genebench_pro" = if (is_log) c(log10(1), log10(100)) else c(-2, 55),
+    "hle" = if (is_log) c(log10(1), log10(100)) else c(-2, 70),
+    "frontier_math" = if (is_log) c(log10(1), log10(100)) else c(-2, 70),
+    "terminal_bench" = if (is_log) c(log10(1), log10(100)) else c(-2, 90),
+    "aa_index" = if (is_log) c(log10(5), log10(120)) else c(0, 105),
     "aime_2024" = if (is_log) c(log10(0.5), log10(105)) else c(-2, 102),
     "context_k" = if (is_log) c(log10(1.5), log10(5000)) else c(0, 4200),
     "active_params_b" = if (is_log) c(log10(1), log10(600)) else c(0, 560),
@@ -560,7 +593,9 @@ ui <- page_sidebar(
         choices = c(
           "Custom Selection" = "custom",
           "Frontier Reasoning: GPQA vs SWE-bench" = "preset_a",
+          "Unsaturated Frontier: HLE vs Terminal-Bench" = "preset_frontier_2026",
           "Biomedical & Genomics Frontier: GPQA vs GeneBench-Pro" = "preset_bio",
+          "Intelligence vs Cost: Tokens/$ vs AA Intelligence Index" = "preset_aa_econ",
           "Reasoning Paradigm: Olympiad Math (AIME) vs SWE-bench" = "preset_reasoning",
           "Long-Context Frontier: Context Window (Log) vs GPQA" = "preset_context",
           "Sparse MoE Efficiency: Active Params vs Speed" = "preset_moe",
@@ -1103,10 +1138,20 @@ server <- function(input, output, session) {
       updateCheckboxInput(session, "x_log", value = FALSE)
       updateSelectInput(session, "y_metric", selected = "swe_bench")
       updateCheckboxInput(session, "y_log", value = FALSE)
+    } else if (input$preset == "preset_frontier_2026") {
+      updateSelectInput(session, "x_metric", selected = "hle")
+      updateCheckboxInput(session, "x_log", value = FALSE)
+      updateSelectInput(session, "y_metric", selected = "terminal_bench")
+      updateCheckboxInput(session, "y_log", value = FALSE)
     } else if (input$preset == "preset_bio") {
       updateSelectInput(session, "x_metric", selected = "gpqa")
       updateCheckboxInput(session, "x_log", value = FALSE)
       updateSelectInput(session, "y_metric", selected = "genebench_pro")
+      updateCheckboxInput(session, "y_log", value = FALSE)
+    } else if (input$preset == "preset_aa_econ") {
+      updateSelectInput(session, "x_metric", selected = "tokens_per_dollar")
+      updateCheckboxInput(session, "x_log", value = TRUE)
+      updateSelectInput(session, "y_metric", selected = "aa_index")
       updateCheckboxInput(session, "y_log", value = FALSE)
     } else if (input$preset == "preset_reasoning") {
       updateSelectInput(session, "x_metric", selected = "aime_2024")
@@ -1883,6 +1928,10 @@ server <- function(input, output, session) {
         `GPQA (%)` = gpqa,
         `SWE-bench (%)` = swe_bench,
         `GeneBench-Pro (%)` = genebench_pro,
+        `HLE (%)` = hle,
+        `FrontierMath (%)` = frontier_math,
+        `Terminal-Bench (%)` = terminal_bench,
+        `AA Index` = aa_index,
         `Arena Elo` = arena_elo,
         `Tokens/sec` = tokens_per_sec,
         `MMLU-Pro (%)` = mmlu_pro,
@@ -1904,7 +1953,7 @@ server <- function(input, output, session) {
       ),
       class = "compact stripe hover"
     ) %>%
-      formatRound(columns = c("AIME 2024 (%)", "MATH-500 (%)", "GPQA (%)", "SWE-bench (%)", "GeneBench-Pro (%)", "MMLU-Pro (%)", "MMLU (%)", "HumanEval (%)"), digits = 1) %>%
+      formatRound(columns = c("AIME 2024 (%)", "MATH-500 (%)", "GPQA (%)", "SWE-bench (%)", "GeneBench-Pro (%)", "HLE (%)", "FrontierMath (%)", "Terminal-Bench (%)", "AA Index", "MMLU-Pro (%)", "MMLU (%)", "HumanEval (%)"), digits = 1) %>%
       formatRound(columns = c("Tokens / $"), digits = 0) %>%
       formatCurrency(columns = c("Cost / 1M ($)"), currency = "$", digits = 2)
   })

@@ -55,15 +55,17 @@ CSV_FIELDS = [
     "developer", "gpqa", "swe_bench", "arena_elo", "cost_per_m",
     "tokens_per_sec", "mmlu_pro", "tokens_per_dollar", "mmlu", "coding",
     "aime_2024", "context_k", "active_params_b", "math_500", "genebench_pro",
+    "hle", "frontier_math", "terminal_bench", "aa_index",
 ]
 
 NUMERIC_FIELDS = [
     "params_b", "gpqa", "swe_bench", "arena_elo", "cost_per_m",
     "tokens_per_sec", "mmlu_pro", "tokens_per_dollar", "mmlu", "coding",
     "aime_2024", "context_k", "active_params_b", "math_500", "genebench_pro",
+    "hle", "frontier_math", "terminal_bench", "aa_index",
 ]
 
-NULLABLE_NUMERIC_FIELDS = {"genebench_pro"}
+NULLABLE_NUMERIC_FIELDS = {"genebench_pro", "hle", "frontier_math", "terminal_bench", "aa_index"}
 
 # Tracked model families and their metadata
 FAMILY_META = {
@@ -310,6 +312,12 @@ EPOCH_FILE_TO_METRIC = [
     ("math500", "math_500"),
     ("genebench_pro", "genebench_pro"),
     ("genebench-pro", "genebench_pro"),
+    ("hle", "hle"),
+    ("humanitys_last_exam", "hle"),
+    ("frontiermath", "frontier_math"),
+    ("frontier_math", "frontier_math"),
+    ("terminal_bench", "terminal_bench"),
+    ("terminalbench", "terminal_bench"),
 ]
 
 
@@ -497,10 +505,31 @@ def parse_artificial_analysis_payload(payload):
             ("swe_bench_verified", "swe_bench"),
             ("genebench_pro", "genebench_pro"),
             ("genebench", "genebench_pro"),
+            ("hle", "hle"),
+            ("hle_diamond", "hle"),
+            ("humanitys_last_exam", "hle"),
+            ("frontiermath", "frontier_math"),
+            ("frontier_math", "frontier_math"),
+            ("terminalbench_hard", "terminal_bench"),
+            ("terminal_bench_hard", "terminal_bench"),
+            ("terminal_bench", "terminal_bench"),
+            ("terminalbench", "terminal_bench"),
         ]:
             val = normalize_pct(evals.get(aa_key))
             if val is not None and our_key not in scores:
                 scores[our_key] = val
+
+        # Composite index (0-150 scale, not a 0-1 proportion)
+        for idx_key in ("artificial_analysis_intelligence_index", "intelligence_index"):
+            raw_idx = evals.get(idx_key)
+            if raw_idx is not None and raw_idx != "":
+                try:
+                    idx_val = round(float(raw_idx), 1)
+                    if 0.0 <= idx_val <= 150.0:
+                        scores["aa_index"] = idx_val
+                        break
+                except (ValueError, TypeError):
+                    pass
 
         tps = item.get("median_output_tokens_per_second")
         try:
@@ -713,6 +742,10 @@ def discover_new_models(rows, or_catalog, epoch_models, aa_models, min_benchmark
             "active_params_b": _fmt_num(active_params_b),
             "math_500": _fmt_num(cand["scores"].get("math_500", float(prev["math_500"]))),
             "genebench_pro": _fmt_num(cand["scores"]["genebench_pro"]) if "genebench_pro" in cand["scores"] else "",
+            "hle": _fmt_num(cand["scores"]["hle"]) if "hle" in cand["scores"] else "",
+            "frontier_math": _fmt_num(cand["scores"]["frontier_math"]) if "frontier_math" in cand["scores"] else "",
+            "terminal_bench": _fmt_num(cand["scores"]["terminal_bench"]) if "terminal_bench" in cand["scores"] else "",
+            "aa_index": _fmt_num(cand["scores"]["aa_index"]) if "aa_index" in cand["scores"] else "",
         }
 
         new_rows.append({
@@ -922,13 +955,15 @@ def run_sync(update_pricing=False, update_benchmarks=False, discover=False, min_
         for metric_key, latest_val in combined_scores.items():
             if metric_key not in row:
                 continue
+            max_bound = 150.0 if metric_key == "aa_index" else 100.0
+            unit_suffix = "" if metric_key == "aa_index" else "%"
             raw_cur = (row.get(metric_key) or "").strip()
             if raw_cur == "" or raw_cur.upper() in {"NA", "NULL", "NONE"}:
-                if 0 <= latest_val <= 100:
+                if 0 <= latest_val <= max_bound:
                     benchmark_diffs.append({
                         "model": version,
                         "metric": metric_key,
-                        "action": f"— ➔ {latest_val:.1f}%",
+                        "action": f"— ➔ {latest_val:.1f}{unit_suffix}",
                     })
                     if update_benchmarks:
                         row[metric_key] = _fmt_num(latest_val)
@@ -936,11 +971,11 @@ def run_sync(update_pricing=False, update_benchmarks=False, discover=False, min_
                 continue
             cur_val = float(raw_cur)
             # Only update when external score differs meaningfully (>= 1.0 pt) and is plausible
-            if abs(latest_val - cur_val) >= 1.0 and 0 <= latest_val <= 100:
+            if abs(latest_val - cur_val) >= 1.0 and 0 <= latest_val <= max_bound:
                 benchmark_diffs.append({
                     "model": version,
                     "metric": metric_key,
-                    "action": f"{cur_val:.1f}% ➔ {latest_val:.1f}%",
+                    "action": f"{cur_val:.1f}{unit_suffix} ➔ {latest_val:.1f}{unit_suffix}",
                 })
                 if update_benchmarks:
                     row[metric_key] = _fmt_num(latest_val)

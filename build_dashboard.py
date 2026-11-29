@@ -22,7 +22,8 @@ latest_year = latest_row["date"][:4]
 # Compute smooth interpolated metric trajectories across months (null-safe for sparse modern benchmarks)
 num_cols = ["gpqa", "swe_bench", "arena_elo", "cost_per_m", "tokens_per_dollar", 
             "tokens_per_sec", "mmlu_pro", "mmlu", "coding", "params_b",
-            "aime_2024", "context_k", "active_params_b", "math_500", "genebench_pro"]
+            "aime_2024", "context_k", "active_params_b", "math_500", "genebench_pro",
+            "hle", "frontier_math", "terminal_bench", "aa_index"]
 
 for fam in set(m["family"] for m in milestones_data):
     f_miles = sorted([m for m in milestones_data if m["family"] == fam], key=lambda x: x["release_date"])
@@ -139,7 +140,9 @@ html_content = f"""<!DOCTYPE html>
         <select id="selectPreset" class="w-full text-xs font-medium border border-slate-300 rounded-lg p-2.5 bg-slate-50 hover:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none transition">
           <option value="custom">Custom Selection</option>
           <option value="preset_a" selected>Frontier Reasoning: GPQA vs SWE-bench</option>
+          <option value="preset_frontier_2026">Unsaturated Frontier: HLE vs Terminal-Bench</option>
           <option value="preset_bio">Biomedical & Genomics Frontier: GPQA vs GeneBench-Pro</option>
+          <option value="preset_aa_econ">Intelligence vs Cost: Tokens/$ vs AA Intelligence Index</option>
           <option value="preset_reasoning">Reasoning Paradigm: Olympiad Math (AIME) vs SWE-bench</option>
           <option value="preset_context">Long-Context Frontier: Context Window (Log) vs GPQA</option>
           <option value="preset_moe">Sparse MoE Efficiency: Active Params vs Speed</option>
@@ -432,7 +435,7 @@ html_content = f"""<!DOCTYPE html>
       <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center">
         <div>
           <h3 class="text-base font-bold text-slate-900">Landmark Model Release Dataset (2020 – {latest_year})</h3>
-          <p class="text-xs text-slate-500">{len(milestones_data)} landmark frontier & open-weight releases with 11 evaluated benchmarks</p>
+          <p class="text-xs text-slate-500">{len(milestones_data)} landmark frontier & open-weight releases with 15 evaluated benchmarks</p>
         </div>
         <button id="btnCloseTable" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-sm">
           <i class="fa-solid fa-xmark"></i>
@@ -458,6 +461,10 @@ html_content = f"""<!DOCTYPE html>
               <th class="py-2.5 px-3">GPQA</th>
               <th class="py-2.5 px-3">SWE-bench</th>
               <th class="py-2.5 px-3">GeneBench-Pro</th>
+              <th class="py-2.5 px-3">HLE</th>
+              <th class="py-2.5 px-3">FrontierMath</th>
+              <th class="py-2.5 px-3">Terminal-Bench</th>
+              <th class="py-2.5 px-3">AA Index</th>
               <th class="py-2.5 px-3">Arena Elo</th>
               <th class="py-2.5 px-3">Tokens/s</th>
               <th class="py-2.5 px-3">MMLU-Pro</th>
@@ -584,6 +591,42 @@ html_content = f"""<!DOCTYPE html>
                   </td>
                   <td class="py-2 px-3 text-slate-600">129 multi-stage computational biology, genomics, and translational biomedicine analysis tasks scored on strict end-to-end pass rate. Unevaluated models are stored as true nulls.</td>
                   <td class="py-2 px-3 text-slate-600">GeneBench-Pro preprint & third-party evaluations (Artificial Analysis / Mercor).</td>
+                </tr>
+                <tr class="hover:bg-slate-50/60 transition">
+                  <td class="py-2 px-3 font-semibold text-slate-900">Humanity's Last Exam (HLE %)</td>
+                  <td class="py-2 px-3">
+                    <div>Center for AI Safety & Scale AI (2025)</div>
+                    <a href="https://agi.safe.ai/" target="_blank" class="text-blue-600 hover:underline">agi.safe.ai</a>
+                  </td>
+                  <td class="py-2 px-3 text-slate-600">Search-resistant, expert-authored frontier questions across 100+ academic disciplines designed to remain unsaturated beyond GPQA and MMLU-Pro.</td>
+                  <td class="py-2 px-3 text-slate-600">Artificial Analysis API v2 & Epoch AI Benchmark Hub.</td>
+                </tr>
+                <tr class="hover:bg-slate-50/60 transition">
+                  <td class="py-2 px-3 font-semibold text-slate-900">FrontierMath (%)</td>
+                  <td class="py-2 px-3">
+                    <div>Epoch AI (2024–2026)</div>
+                    <a href="https://epoch.ai/frontiermath" target="_blank" class="text-blue-600 hover:underline">epoch.ai/frontiermath</a>
+                  </td>
+                  <td class="py-2 px-3 text-slate-600">Unpublished, research-level mathematics problems authored by professional mathematicians to test deep reasoning beyond saturated AIME/MATH suites.</td>
+                  <td class="py-2 px-3 text-slate-600">Epoch AI Benchmark Hub & Artificial Analysis API v2.</td>
+                </tr>
+                <tr class="hover:bg-slate-50/60 transition">
+                  <td class="py-2 px-3 font-semibold text-slate-900">Terminal-Bench (%)</td>
+                  <td class="py-2 px-3">
+                    <div>Stanford / Laude Institute (2025–2026)</div>
+                    <a href="https://www.tbench.ai/" target="_blank" class="text-blue-600 hover:underline">tbench.ai</a>
+                  </td>
+                  <td class="py-2 px-3 text-slate-600">End-to-end autonomous command-line, DevOps, and systems engineering tasks executed inside real container environments.</td>
+                  <td class="py-2 px-3 text-slate-600">Artificial Analysis API v2 & Epoch AI Benchmark Hub.</td>
+                </tr>
+                <tr class="hover:bg-slate-50/60 transition">
+                  <td class="py-2 px-3 font-semibold text-slate-900">AA Intelligence Index</td>
+                  <td class="py-2 px-3">
+                    <div>Artificial Analysis</div>
+                    <a href="https://artificialanalysis.ai/" target="_blank" class="text-blue-600 hover:underline">artificialanalysis.ai</a>
+                  </td>
+                  <td class="py-2 px-3 text-slate-600">Composite non-saturating intelligence index aggregating reasoning, coding, math, and knowledge evaluations on a unified scale.</td>
+                  <td class="py-2 px-3 text-slate-600">Artificial Analysis Data API v2.</td>
                 </tr>
                 <tr class="hover:bg-slate-50/60 transition">
                   <td class="py-2 px-3 font-semibold text-slate-900">AIME 2024 (%)</td>
@@ -871,6 +914,10 @@ html_content = f"""<!DOCTYPE html>
       "gpqa": {{ label: "PhD-Level Science Reasoning (GPQA Diamond %)", short: "GPQA Diamond (%)", unit: "%", defaultLog: false }},
       "swe_bench": {{ label: "Autonomous Software Engineering (SWE-bench Verified %)", short: "SWE-bench Verified (%)", unit: "%", defaultLog: false }},
       "genebench_pro": {{ label: "Genomics & Quantitative Biology (GeneBench-Pro %)", short: "GeneBench-Pro (%)", unit: "%", defaultLog: false }},
+      "hle": {{ label: "Expert Frontier Knowledge (Humanity's Last Exam %)", short: "HLE (%)", unit: "%", defaultLog: false }},
+      "frontier_math": {{ label: "Research-Level Math (FrontierMath %)", short: "FrontierMath (%)", unit: "%", defaultLog: false }},
+      "terminal_bench": {{ label: "Autonomous CLI & Systems Engineering (Terminal-Bench %)", short: "Terminal-Bench (%)", unit: "%", defaultLog: false }},
+      "aa_index": {{ label: "Composite Intelligence (AA Intelligence Index)", short: "AA Index", unit: "", defaultLog: false }},
       "aime_2024": {{ label: "Olympiad Math Reasoning (AIME 2024 pass@1 %)", short: "AIME 2024 (%)", unit: "%", defaultLog: false }},
       "context_k": {{ label: "Context Window Capacity (Kilotokens, Log Scale)", short: "Context Window (k-tok)", unit: "k", defaultLog: true }},
       "active_params_b": {{ label: "Active Inference Parameters (MoE Sparse Compute, Billions)", short: "Active Params (B)", unit: "B", defaultLog: false }},
@@ -894,6 +941,10 @@ html_content = f"""<!DOCTYPE html>
         case "gpqa": return isLog ? [Math.log10(10), Math.log10(105)] : [10, 105];
         case "swe_bench": return isLog ? [Math.log10(1), Math.log10(95)] : [-3, 90];
         case "genebench_pro": return isLog ? [Math.log10(1), Math.log10(100)] : [-2, 55];
+        case "hle": return isLog ? [Math.log10(1), Math.log10(100)] : [-2, 70];
+        case "frontier_math": return isLog ? [Math.log10(1), Math.log10(100)] : [-2, 70];
+        case "terminal_bench": return isLog ? [Math.log10(1), Math.log10(100)] : [-2, 90];
+        case "aa_index": return isLog ? [Math.log10(5), Math.log10(120)] : [0, 105];
         case "aime_2024": return isLog ? [Math.log10(0.5), Math.log10(105)] : [-2, 102];
         case "context_k": return isLog ? [Math.log10(1.5), Math.log10(5000)] : [0, 4200];
         case "active_params_b": return isLog ? [Math.log10(1), Math.log10(600)] : [0, 560];
@@ -1057,8 +1108,12 @@ html_content = f"""<!DOCTYPE html>
       const p = e.target.value;
       if (p === "preset_a") {{
         setAxes("gpqa", false, "swe_bench", false);
+      }} else if (p === "preset_frontier_2026") {{
+        setAxes("hle", false, "terminal_bench", false);
       }} else if (p === "preset_bio") {{
         setAxes("gpqa", false, "genebench_pro", false);
+      }} else if (p === "preset_aa_econ") {{
+        setAxes("tokens_per_dollar", true, "aa_index", false);
       }} else if (p === "preset_reasoning") {{
         setAxes("aime_2024", false, "swe_bench", false);
       }} else if (p === "preset_context") {{
@@ -1385,6 +1440,10 @@ html_content = f"""<!DOCTYPE html>
           <td class="py-2 px-3 font-mono">${{d.gpqa}}%</td>
           <td class="py-2 px-3 font-mono">${{d.swe_bench}}%</td>
           <td class="py-2 px-3 font-mono ${{d.genebench_pro != null ? 'text-emerald-700 font-semibold' : 'text-slate-400'}}">${{d.genebench_pro != null ? d.genebench_pro + '%' : '—'}}</td>
+          <td class="py-2 px-3 font-mono ${{d.hle != null ? 'text-indigo-700 font-semibold' : 'text-slate-400'}}">${{d.hle != null ? d.hle + '%' : '—'}}</td>
+          <td class="py-2 px-3 font-mono ${{d.frontier_math != null ? 'text-indigo-700 font-semibold' : 'text-slate-400'}}">${{d.frontier_math != null ? d.frontier_math + '%' : '—'}}</td>
+          <td class="py-2 px-3 font-mono ${{d.terminal_bench != null ? 'text-indigo-700 font-semibold' : 'text-slate-400'}}">${{d.terminal_bench != null ? d.terminal_bench + '%' : '—'}}</td>
+          <td class="py-2 px-3 font-mono ${{d.aa_index != null ? 'text-blue-700 font-semibold' : 'text-slate-400'}}">${{d.aa_index != null ? d.aa_index : '—'}}</td>
           <td class="py-2 px-3 font-mono">${{d.arena_elo}}</td>
           <td class="py-2 px-3 font-mono">${{d.tokens_per_sec}}</td>
           <td class="py-2 px-3 font-mono">${{d.mmlu_pro}}%</td>

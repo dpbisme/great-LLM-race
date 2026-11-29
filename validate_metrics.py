@@ -14,7 +14,8 @@ EXPECTED_COLUMNS = [
     "family", "model_version", "release_date", "access", "params_b",
     "developer", "gpqa", "swe_bench", "arena_elo", "cost_per_m",
     "tokens_per_sec", "mmlu_pro", "tokens_per_dollar", "mmlu", "coding",
-    "aime_2024", "context_k", "active_params_b", "math_500", "genebench_pro"
+    "aime_2024", "context_k", "active_params_b", "math_500", "genebench_pro",
+    "hle", "frontier_math", "terminal_bench", "aa_index"
 ]
 
 VALID_FAMILIES = {
@@ -29,8 +30,13 @@ PERCENT_BENCHMARKS = [
 
 # Modern benchmarks where older/unevaluated models legitimately have true null (blank) values
 NULLABLE_PERCENT_BENCHMARKS = [
-    "genebench_pro"
+    "genebench_pro", "hle", "frontier_math", "terminal_bench"
 ]
+
+# Nullable composite index metrics (e.g., Artificial Analysis Intelligence Index, 0-150)
+NULLABLE_INDEX_BENCHMARKS = {
+    "aa_index": (0.0, 150.0)
+}
 
 
 def validate_csv(file_path="llm_comprehensive_metrics.csv"):
@@ -102,6 +108,18 @@ def validate_csv(file_path="llm_comprehensive_metrics.csv"):
                     errors.append(f"Row {i} ({name}): Nullable benchmark '{bm}' score {val} out of range [0, 100].")
             except ValueError:
                 errors.append(f"Row {i} ({name}): Non-numeric value '{val_str}' for nullable benchmark '{bm}'.")
+
+        # 4c. Nullable composite index bounds (blank / NA allowed)
+        for bm, (lo, hi) in NULLABLE_INDEX_BENCHMARKS.items():
+            val_str = (row.get(bm) or "").strip()
+            if val_str == "" or val_str.upper() in {"NA", "NULL", "NONE"}:
+                continue
+            try:
+                val = float(val_str)
+                if not (lo <= val <= hi):
+                    errors.append(f"Row {i} ({name}): Index '{bm}' score {val} out of range [{lo}, {hi}].")
+            except ValueError:
+                errors.append(f"Row {i} ({name}): Non-numeric value '{val_str}' for index '{bm}'.")
 
         # 5. Arena Elo bounds [800, 2000]
         try:
