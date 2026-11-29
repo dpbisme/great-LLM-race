@@ -19,22 +19,35 @@ latest_row = max(monthly_data, key=lambda r: r["month_idx"])
 latest_month_str = latest_row["month"]
 latest_year = latest_row["date"][:4]
 
-# Compute smooth interpolated metric trajectories across months
+# Compute smooth interpolated metric trajectories across months (null-safe for sparse modern benchmarks)
 num_cols = ["gpqa", "swe_bench", "arena_elo", "cost_per_m", "tokens_per_dollar", 
             "tokens_per_sec", "mmlu_pro", "mmlu", "coding", "params_b",
-            "aime_2024", "context_k", "active_params_b", "math_500"]
+            "aime_2024", "context_k", "active_params_b", "math_500", "genebench_pro"]
 
 for fam in set(m["family"] for m in milestones_data):
     f_miles = sorted([m for m in milestones_data if m["family"] == fam], key=lambda x: x["release_date"])
-    dates = [datetime.strptime(m["release_date"], "%Y-%m-%d").timestamp() for m in f_miles]
-    
     f_monthly = [m for m in monthly_data if m["family"] == fam]
-    for row in f_monthly:
-        row_dt = datetime.strptime(row["date"], "%Y-%m-%d").timestamp()
-        for col in num_cols:
-            vals = [m[col] for m in f_miles]
-            val_interp = float(np.interp(row_dt, dates, vals))
-            row[col + "_smooth"] = round(val_interp, 4)
+    for col in num_cols:
+        valid_pairs = [
+            (datetime.strptime(m["release_date"], "%Y-%m-%d").timestamp(), float(m[col]))
+            for m in f_miles
+            if m.get(col) is not None
+        ]
+        if not valid_pairs:
+            for row in f_monthly:
+                row[col + "_smooth"] = None
+            continue
+        v_dates = [p[0] for p in valid_pairs]
+        v_vals = [p[1] for p in valid_pairs]
+        first_valid_ts = v_dates[0]
+        for row in f_monthly:
+            row_dt = datetime.strptime(row["date"], "%Y-%m-%d").timestamp()
+            if row_dt < first_valid_ts:
+                row[col + "_smooth"] = None
+            elif len(v_dates) == 1:
+                row[col + "_smooth"] = round(v_vals[0], 4)
+            else:
+                row[col + "_smooth"] = round(float(np.interp(row_dt, v_dates, v_vals)), 4)
 
 html_content = f"""<!DOCTYPE html>
 <html lang="en">
@@ -126,6 +139,7 @@ html_content = f"""<!DOCTYPE html>
         <select id="selectPreset" class="w-full text-xs font-medium border border-slate-300 rounded-lg p-2.5 bg-slate-50 hover:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none transition">
           <option value="custom">Custom Selection</option>
           <option value="preset_a" selected>Frontier Reasoning: GPQA vs SWE-bench</option>
+          <option value="preset_bio">Biomedical & Genomics Frontier: GPQA vs GeneBench-Pro</option>
           <option value="preset_reasoning">Reasoning Paradigm: Olympiad Math (AIME) vs SWE-bench</option>
           <option value="preset_context">Long-Context Frontier: Context Window (Log) vs GPQA</option>
           <option value="preset_moe">Sparse MoE Efficiency: Active Params vs Speed</option>
@@ -417,8 +431,8 @@ html_content = f"""<!DOCTYPE html>
     <div class="bg-white rounded-2xl max-w-6xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center">
         <div>
-          <h3 class="text-base font-bold text-slate-900">Landmark Model Release Dataset (2020 – 2026)</h3>
-          <p class="text-xs text-slate-500">69 landmark frontier & open-weight releases with 10 evaluated benchmarks</p>
+          <h3 class="text-base font-bold text-slate-900">Landmark Model Release Dataset (2020 – {latest_year})</h3>
+          <p class="text-xs text-slate-500">{len(milestones_data)} landmark frontier & open-weight releases with 11 evaluated benchmarks</p>
         </div>
         <button id="btnCloseTable" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-sm">
           <i class="fa-solid fa-xmark"></i>
@@ -426,7 +440,7 @@ html_content = f"""<!DOCTYPE html>
       </div>
       <div class="p-4 border-b border-slate-100 flex items-center justify-between">
         <input id="tblSearch" type="text" placeholder="Filter by model, family, or developer..." class="text-xs border border-slate-300 rounded-lg px-3 py-2 w-72 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-        <span id="tblCount" class="text-xs text-slate-500 font-medium">Showing 69 models</span>
+        <span id="tblCount" class="text-xs text-slate-500 font-medium">Showing {len(milestones_data)} models</span>
       </div>
       <div class="overflow-auto flex-1 p-4">
         <table class="w-full text-xs text-left text-slate-700">
@@ -443,6 +457,7 @@ html_content = f"""<!DOCTYPE html>
               <th class="py-2.5 px-3">MATH-500</th>
               <th class="py-2.5 px-3">GPQA</th>
               <th class="py-2.5 px-3">SWE-bench</th>
+              <th class="py-2.5 px-3">GeneBench-Pro</th>
               <th class="py-2.5 px-3">Arena Elo</th>
               <th class="py-2.5 px-3">Tokens/s</th>
               <th class="py-2.5 px-3">MMLU-Pro</th>
@@ -559,6 +574,16 @@ html_content = f"""<!DOCTYPE html>
                   </td>
                   <td class="py-2 px-3 text-slate-600">Autonomous resolution of 500 human-verified real-world GitHub issues. Scored on passing complete repository regression test suites.</td>
                   <td class="py-2 px-3 text-slate-600">Princeton SWE-bench Official Leaderboard & developer verified evaluation submissions.</td>
+                </tr>
+                <tr class="hover:bg-slate-50/60 transition">
+                  <td class="py-2 px-3 font-semibold text-slate-900">GeneBench-Pro (%)</td>
+                  <td class="py-2 px-3">
+                    <div>OpenAI (2026)</div>
+                    <a href="https://www.biorxiv.org/content/10.64898/2026.06.29.735386v2" target="_blank" class="text-blue-600 hover:underline">bioRxiv:735386v2</a> | 
+                    <a href="https://openai.com/index/introducing-genebench-pro/" target="_blank" class="text-blue-600 hover:underline">OpenAI</a>
+                  </td>
+                  <td class="py-2 px-3 text-slate-600">129 multi-stage computational biology, genomics, and translational biomedicine analysis tasks scored on strict end-to-end pass rate. Unevaluated models are stored as true nulls.</td>
+                  <td class="py-2 px-3 text-slate-600">GeneBench-Pro preprint & third-party evaluations (Artificial Analysis / Mercor).</td>
                 </tr>
                 <tr class="hover:bg-slate-50/60 transition">
                   <td class="py-2 px-3 font-semibold text-slate-900">AIME 2024 (%)</td>
@@ -845,6 +870,7 @@ html_content = f"""<!DOCTYPE html>
     const METRIC_DEFS = {{
       "gpqa": {{ label: "PhD-Level Science Reasoning (GPQA Diamond %)", short: "GPQA Diamond (%)", unit: "%", defaultLog: false }},
       "swe_bench": {{ label: "Autonomous Software Engineering (SWE-bench Verified %)", short: "SWE-bench Verified (%)", unit: "%", defaultLog: false }},
+      "genebench_pro": {{ label: "Genomics & Quantitative Biology (GeneBench-Pro %)", short: "GeneBench-Pro (%)", unit: "%", defaultLog: false }},
       "aime_2024": {{ label: "Olympiad Math Reasoning (AIME 2024 pass@1 %)", short: "AIME 2024 (%)", unit: "%", defaultLog: false }},
       "context_k": {{ label: "Context Window Capacity (Kilotokens, Log Scale)", short: "Context Window (k-tok)", unit: "k", defaultLog: true }},
       "active_params_b": {{ label: "Active Inference Parameters (MoE Sparse Compute, Billions)", short: "Active Params (B)", unit: "B", defaultLog: false }},
@@ -867,6 +893,7 @@ html_content = f"""<!DOCTYPE html>
       switch(metric) {{
         case "gpqa": return isLog ? [Math.log10(10), Math.log10(105)] : [10, 105];
         case "swe_bench": return isLog ? [Math.log10(1), Math.log10(95)] : [-3, 90];
+        case "genebench_pro": return isLog ? [Math.log10(1), Math.log10(100)] : [-2, 55];
         case "aime_2024": return isLog ? [Math.log10(0.5), Math.log10(105)] : [-2, 102];
         case "context_k": return isLog ? [Math.log10(1.5), Math.log10(5000)] : [0, 4200];
         case "active_params_b": return isLog ? [Math.log10(1), Math.log10(600)] : [0, 560];
@@ -1030,6 +1057,8 @@ html_content = f"""<!DOCTYPE html>
       const p = e.target.value;
       if (p === "preset_a") {{
         setAxes("gpqa", false, "swe_bench", false);
+      }} else if (p === "preset_bio") {{
+        setAxes("gpqa", false, "genebench_pro", false);
       }} else if (p === "preset_reasoning") {{
         setAxes("aime_2024", false, "swe_bench", false);
       }} else if (p === "preset_context") {{
@@ -1355,6 +1384,7 @@ html_content = f"""<!DOCTYPE html>
           <td class="py-2 px-3 font-mono font-semibold">${{d.math_500}}%</td>
           <td class="py-2 px-3 font-mono">${{d.gpqa}}%</td>
           <td class="py-2 px-3 font-mono">${{d.swe_bench}}%</td>
+          <td class="py-2 px-3 font-mono ${{d.genebench_pro != null ? 'text-emerald-700 font-semibold' : 'text-slate-400'}}">${{d.genebench_pro != null ? d.genebench_pro + '%' : '—'}}</td>
           <td class="py-2 px-3 font-mono">${{d.arena_elo}}</td>
           <td class="py-2 px-3 font-mono">${{d.tokens_per_sec}}</td>
           <td class="py-2 px-3 font-mono">${{d.mmlu_pro}}%</td>
@@ -1389,10 +1419,22 @@ html_content = f"""<!DOCTYPE html>
       }}
       histData = histData.filter(d => activeFamilies.includes(d.family));
 
+      // Helper to resolve metric value (returns null when unmeasured / sparse)
+      function getMetricVal(d, metric) {{
+        if (!d) return null;
+        const v = (smoothMotion && ((metric + "_smooth") in d)) ? d[metric + "_smooth"] : d[metric];
+        return (v === null || v === undefined || Number.isNaN(v)) ? null : v;
+      }}
+
       // Update KPIs
       if (curMonthData.length > 0) {{
-        const sortedY = [...curMonthData].sort((a, b) => b[yMetric] - a[yMetric]);
-        document.getElementById("kpiLeader").innerText = `${{sortedY[0].family}} (${{sortedY[0][yMetric].toFixed(1)}}${{yMeta.unit}})`;
+        const validY = curMonthData.filter(d => d[yMetric] !== null && d[yMetric] !== undefined);
+        if (validY.length > 0) {{
+          const sortedY = [...validY].sort((a, b) => b[yMetric] - a[yMetric]);
+          document.getElementById("kpiLeader").innerText = `${{sortedY[0].family}} (${{sortedY[0][yMetric].toFixed(1)}}${{yMeta.unit}})`;
+        }} else {{
+          document.getElementById("kpiLeader").innerText = "—";
+        }}
 
         const sortedSpeed = [...curMonthData].sort((a, b) => b.tokens_per_sec - a.tokens_per_sec);
         document.getElementById("kpiSpeed").innerText = `${{sortedSpeed[0].family}} (${{Math.round(sortedSpeed[0].tokens_per_sec)}} t/s)`;
@@ -1414,13 +1456,15 @@ html_content = f"""<!DOCTYPE html>
       for (const fam of ALL_FAMILIES) {{
         const col = FAMILY_COLORS[fam];
         const initM = INITIAL_MILESTONES[fam];
-        let initX = initM ? initM[xMetric] : 1;
-        let initY = initM ? initM[yMetric] : 1;
+        let initX = (initM && initM[xMetric] != null) ? initM[xMetric] : 1;
+        let initY = (initM && initM[yMetric] != null) ? initM[yMetric] : 1;
         if (logX && initX <= 0) initX = 0.1;
         if (logY && initY <= 0) initY = 0.1;
 
         const isFamActive = activeFamilies.includes(fam);
-        const famHist = isFamActive ? histData.filter(d => d.family === fam) : [];
+        const famHist = isFamActive
+          ? histData.filter(d => d.family === fam && getMetricVal(d, xMetric) !== null && getMetricVal(d, yMetric) !== null)
+          : [];
 
         if (trailStyle === "off" || !isFamActive || famHist.length < 2) {{
           // Parked invisible trail trace anchored at birth coordinates (mode: lines+markers preserves DOM constancy)
@@ -1442,11 +1486,11 @@ html_content = f"""<!DOCTYPE html>
         }} else if (trailStyle === "full") {{
           // Full solid historical trajectory
           const xPts = famHist.map(d => {{
-            let val = (smoothMotion && ((xMetric + "_smooth") in d)) ? d[xMetric + "_smooth"] : d[xMetric];
+            let val = getMetricVal(d, xMetric);
             return (logX && val <= 0) ? 0.1 : val;
           }});
           const yPts = famHist.map(d => {{
-            let val = (smoothMotion && ((yMetric + "_smooth") in d)) ? d[yMetric + "_smooth"] : d[yMetric];
+            let val = getMetricVal(d, yMetric);
             return (logY && val <= 0) ? 0.1 : val;
           }});
           traces.push({{
@@ -1485,11 +1529,11 @@ html_content = f"""<!DOCTYPE html>
             }});
           }} else {{
             const xPts = cometSlice.map(d => {{
-              let val = (smoothMotion && ((xMetric + "_smooth") in d)) ? d[xMetric + "_smooth"] : d[xMetric];
+              let val = getMetricVal(d, xMetric);
               return (logX && val <= 0) ? 0.1 : val;
             }});
             const yPts = cometSlice.map(d => {{
-              let val = (smoothMotion && ((yMetric + "_smooth") in d)) ? d[yMetric + "_smooth"] : d[yMetric];
+              let val = getMetricVal(d, yMetric);
               return (logY && val <= 0) ? 0.1 : val;
             }});
             const K = cometSlice.length;
@@ -1518,18 +1562,18 @@ html_content = f"""<!DOCTYPE html>
       for (const fam of ALL_FAMILIES) {{
         const col = FAMILY_COLORS[fam];
         const initM = INITIAL_MILESTONES[fam];
-        let initX = initM ? initM[xMetric] : 1;
-        let initY = initM ? initM[yMetric] : 1;
+        let initX = (initM && initM[xMetric] != null) ? initM[xMetric] : 1;
+        let initY = (initM && initM[yMetric] != null) ? initM[yMetric] : 1;
         if (logX && initX <= 0) initX = 0.1;
         if (logY && initY <= 0) initY = 0.1;
 
         const isFamActive = activeFamilies.includes(fam);
         const famRow = isFamActive ? curMonthData.find(d => d.family === fam) : null;
+        let xVal = famRow ? getMetricVal(famRow, xMetric) : null;
+        let yVal = famRow ? getMetricVal(famRow, yMetric) : null;
 
-        if (famRow) {{
+        if (famRow && xVal !== null && yVal !== null) {{
           const isClosed = famRow.access === "Closed";
-          let xVal = (smoothMotion && ((xMetric + "_smooth") in famRow)) ? famRow[xMetric + "_smooth"] : famRow[xMetric];
-          let yVal = (smoothMotion && ((yMetric + "_smooth") in famRow)) ? famRow[yMetric + "_smooth"] : famRow[yMetric];
           if (logX && xVal <= 0) xVal = 0.1;
           if (logY && yVal <= 0) yVal = 0.1;
 
@@ -1545,6 +1589,7 @@ html_content = f"""<!DOCTYPE html>
           }}
 
           const ctxStr = famRow.context_k >= 1000 ? `${{(famRow.context_k / 1000).toFixed(1)}}M` : `${{famRow.context_k}}k`;
+          const gbLine = (famRow.genebench_pro != null) ? `<b>GeneBench-Pro:</b> ${{famRow.genebench_pro.toFixed(1)}}%<br>` : "";
           const hoverText = `
             <b style="font-size:14px; color:${{col}};">${{famRow.family}} — ${{famRow.model_version}}</b><br>
             <b>Developer:</b> ${{famRow.developer}} (${{famRow.access}})<br>
@@ -1552,7 +1597,7 @@ html_content = f"""<!DOCTYPE html>
             <b>Context Window:</b> ${{ctxStr}} tokens<br>
             <b>${{xMeta.short}}:</b> ${{xVal.toLocaleString(undefined, {{maximumFractionDigits: 1}})}} ${{xMeta.unit}}<br>
             <b>${{yMeta.short}}:</b> ${{yVal.toLocaleString(undefined, {{maximumFractionDigits: 1}})}} ${{yMeta.unit}}<br>
-            <b>Olympiad Math (AIME):</b> ${{famRow.aime_2024.toFixed(1)}}%<br>
+            ${{gbLine}}<b>Olympiad Math (AIME):</b> ${{famRow.aime_2024.toFixed(1)}}%<br>
             <b>Throughput:</b> ${{Math.round(famRow.tokens_per_sec)}} tok/s | <b>Cost:</b> $${{famRow.cost_per_m.toFixed(2)}} / 1M tok
           `;
 

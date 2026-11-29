@@ -91,7 +91,7 @@ function buildShinyPlotlyTraces(targetMonthIdx, msg) {
     if (logY && initY <= 0) initY = 0.1;
 
     var isFamActive = activeFamilies.includes(fam);
-    var famHist = isFamActive ? histData.filter(function(d) { return d.family === fam; }) : [];
+    var famHist = isFamActive ? histData.filter(function(d) { return d.family === fam && typeof d[xCol] === "number" && typeof d[yCol] === "number"; }) : [];
 
     if (trailStyle === "off" || !isFamActive || famHist.length < 2) {
       traces.push({
@@ -171,7 +171,7 @@ function buildShinyPlotlyTraces(targetMonthIdx, msg) {
     var isFamActive = activeFamilies.includes(fam);
     var famRow = isFamActive ? curMonthData.find(function(d) { return d.family === fam; }) : null;
 
-    if (famRow) {
+    if (famRow && typeof famRow[xCol] === "number" && typeof famRow[yCol] === "number") {
       var isClosed = famRow.access === "Closed";
       var xVal = famRow[xCol];
       var yVal = famRow[yCol];

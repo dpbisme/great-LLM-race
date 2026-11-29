@@ -43,7 +43,8 @@ m_str_levels <- format(all_months, "%b %Y")
 # List of numeric metrics for smooth interpolation
 num_metrics <- c("gpqa", "swe_bench", "arena_elo", "cost_per_m", "tokens_per_dollar",
                  "tokens_per_sec", "mmlu_pro", "mmlu", "coding", "params_b",
-                 "aime_2024", "context_k", "active_params_b", "math_500")
+                 "aime_2024", "context_k", "active_params_b", "math_500", "genebench_pro")
+nullable_metrics <- c("genebench_pro")
 
 # Expand each family forward across all months from its inception
 expanded_list <- list()
@@ -60,21 +61,36 @@ for (fam in unique(raw_data$family)) {
     stringsAsFactors = FALSE
   )
   
+  non_null_metrics <- setdiff(num_metrics, nullable_metrics)
   merged <- left_join(grid, fam_df, by = c("family", "date" = "release_date")) %>%
     arrange(date) %>%
     fill(model_version, access, params_b, developer,
-         all_of(num_metrics),
+         all_of(non_null_metrics),
          .direction = "down")
+  # For nullable metrics, carry forward each active milestone's exact measured/NA value
+  for (ncol_name in nullable_metrics) {
+    active_map <- setNames(fam_df[[ncol_name]], fam_df$model_version)
+    merged[[ncol_name]] <- unname(active_map[merged$model_version])
+  }
   
   # 1. Discrete step-wise mode
   merged_discrete <- merged
   merged_discrete$motion_type <- "discrete"
   
-  # 2. Smoothly interpolated mode
+  # 2. Smoothly interpolated mode (NA-safe for sparse modern benchmarks)
   merged_smooth <- merged
   for (col in num_metrics) {
-    if (nrow(fam_df) > 1) {
-      merged_smooth[[col]] <- approx(x = fam_df$release_date, y = fam_df[[col]], xout = active_dates, rule = 2)$y
+    valid_idx <- which(!is.na(fam_df[[col]]))
+    if (length(valid_idx) == 0) {
+      merged_smooth[[col]] <- NA_real_
+    } else if (length(valid_idx) == 1) {
+      first_vdate <- fam_df$release_date[valid_idx[1]]
+      merged_smooth[[col]] <- ifelse(active_dates < first_vdate, NA_real_, fam_df[[col]][valid_idx[1]])
+    } else {
+      first_vdate <- min(fam_df$release_date[valid_idx])
+      interp_vals <- approx(x = fam_df$release_date[valid_idx], y = fam_df[[col]][valid_idx], xout = active_dates, rule = 2)$y
+      interp_vals[active_dates < first_vdate] <- NA_real_
+      merged_smooth[[col]] <- interp_vals
     }
   }
   merged_smooth$motion_type <- "smooth"
@@ -134,6 +150,13 @@ metric_defs <- list(
     unit = "%",
     default_log = FALSE,
     min = 0, max = 90
+  ),
+  "genebench_pro" = list(
+    label = "Genomics & Quantitative Biology (GeneBench-Pro %)",
+    short = "GeneBench-Pro (%)",
+    unit = "%",
+    default_log = FALSE,
+    min = 0, max = 55
   ),
   "aime_2024" = list(
     label = "Olympiad Math Reasoning (AIME 2024 pass@1 %)",
@@ -230,6 +253,7 @@ get_metric_range <- function(metric_name, is_log = FALSE) {
     metric_name,
     "gpqa" = if (is_log) c(log10(10), log10(105)) else c(10, 105),
     "swe_bench" = if (is_log) c(log10(1), log10(95)) else c(-3, 90),
+    "genebench_pro" = if (is_log) c(log10(1), log10(100)) else c(-2, 55),
     "aime_2024" = if (is_log) c(log10(0.5), log10(105)) else c(-2, 102),
     "context_k" = if (is_log) c(log10(1.5), log10(5000)) else c(0, 4200),
     "active_params_b" = if (is_log) c(log10(1), log10(600)) else c(0, 560),
@@ -536,6 +560,7 @@ ui <- page_sidebar(
         choices = c(
           "Custom Selection" = "custom",
           "Frontier Reasoning: GPQA vs SWE-bench" = "preset_a",
+          "Biomedical & Genomics Frontier: GPQA vs GeneBench-Pro" = "preset_bio",
           "Reasoning Paradigm: Olympiad Math (AIME) vs SWE-bench" = "preset_reasoning",
           "Long-Context Frontier: Context Window (Log) vs GPQA" = "preset_context",
           "Sparse MoE Efficiency: Active Params vs Speed" = "preset_moe",
@@ -1078,6 +1103,11 @@ server <- function(input, output, session) {
       updateCheckboxInput(session, "x_log", value = FALSE)
       updateSelectInput(session, "y_metric", selected = "swe_bench")
       updateCheckboxInput(session, "y_log", value = FALSE)
+    } else if (input$preset == "preset_bio") {
+      updateSelectInput(session, "x_metric", selected = "gpqa")
+      updateCheckboxInput(session, "x_log", value = FALSE)
+      updateSelectInput(session, "y_metric", selected = "genebench_pro")
+      updateCheckboxInput(session, "y_log", value = FALSE)
     } else if (input$preset == "preset_reasoning") {
       updateSelectInput(session, "x_metric", selected = "aime_2024")
       updateCheckboxInput(session, "x_log", value = FALSE)
@@ -1550,6 +1580,8 @@ server <- function(input, output, session) {
     df <- current_data()
     if (nrow(df) == 0) return("N/A")
     y_col <- input$y_metric
+    df <- df %>% filter(!is.na(.data[[y_col]]))
+    if (nrow(df) == 0) return("—")
     top_row <- df %>% arrange(desc(.data[[y_col]])) %>% slice(1)
     val <- top_row[[y_col]]
     unit <- metric_defs[[y_col]]$unit
@@ -1636,10 +1668,12 @@ server <- function(input, output, session) {
       init_row <- initial_milestones %>% filter(family == fam)
       init_x <- init_row[[x_col]]
       init_y <- init_row[[y_col]]
+      if (is.na(init_x)) init_x <- 1
+      if (is.na(init_y)) init_y <- 1
       if (isTRUE(input$x_log) && init_x <= 0) init_x <- 0.1
       if (isTRUE(input$y_log) && init_y <= 0) init_y <- 0.1
 
-      fam_hist <- hist_df %>% filter(family == fam) %>% arrange(date)
+      fam_hist <- hist_df %>% filter(family == fam, !is.na(.data[[x_col]]), !is.na(.data[[y_col]])) %>% arrange(date)
       if (nrow(fam_hist) > 0) {
         fam_hist <- fam_hist %>% distinct(.data[[x_col]], .data[[y_col]], .keep_all = TRUE)
       }
@@ -1730,10 +1764,12 @@ server <- function(input, output, session) {
     # 3. Active Month Bubbles (Fixed slots 8..15 for object constancy)
     for (fam in all_families) {
       col <- family_colors[[fam]]
-      fam_cur <- cur_df %>% filter(family == fam)
+      fam_cur <- cur_df %>% filter(family == fam, !is.na(.data[[x_col]]), !is.na(.data[[y_col]]))
       init_row <- initial_milestones %>% filter(family == fam)
       init_x <- init_row[[x_col]]
       init_y <- init_row[[y_col]]
+      if (is.na(init_x)) init_x <- 1
+      if (is.na(init_y)) init_y <- 1
       if (isTRUE(input$x_log) && init_x <= 0) init_x <- 0.1
       if (isTRUE(input$y_log) && init_y <= 0) init_y <- 0.1
 
@@ -1846,6 +1882,7 @@ server <- function(input, output, session) {
         `MATH-500 (%)` = math_500,
         `GPQA (%)` = gpqa,
         `SWE-bench (%)` = swe_bench,
+        `GeneBench-Pro (%)` = genebench_pro,
         `Arena Elo` = arena_elo,
         `Tokens/sec` = tokens_per_sec,
         `MMLU-Pro (%)` = mmlu_pro,
@@ -1867,7 +1904,7 @@ server <- function(input, output, session) {
       ),
       class = "compact stripe hover"
     ) %>%
-      formatRound(columns = c("AIME 2024 (%)", "MATH-500 (%)", "GPQA (%)", "SWE-bench (%)", "MMLU-Pro (%)", "MMLU (%)", "HumanEval (%)"), digits = 1) %>%
+      formatRound(columns = c("AIME 2024 (%)", "MATH-500 (%)", "GPQA (%)", "SWE-bench (%)", "GeneBench-Pro (%)", "MMLU-Pro (%)", "MMLU (%)", "HumanEval (%)"), digits = 1) %>%
       formatRound(columns = c("Tokens / $"), digits = 0) %>%
       formatCurrency(columns = c("Cost / 1M ($)"), currency = "$", digits = 2)
   })

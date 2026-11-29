@@ -14,7 +14,7 @@ EXPECTED_COLUMNS = [
     "family", "model_version", "release_date", "access", "params_b",
     "developer", "gpqa", "swe_bench", "arena_elo", "cost_per_m",
     "tokens_per_sec", "mmlu_pro", "tokens_per_dollar", "mmlu", "coding",
-    "aime_2024", "context_k", "active_params_b", "math_500"
+    "aime_2024", "context_k", "active_params_b", "math_500", "genebench_pro"
 ]
 
 VALID_FAMILIES = {
@@ -25,6 +25,11 @@ VALID_ACCESS = {"Closed", "Open Weight"}
 
 PERCENT_BENCHMARKS = [
     "gpqa", "swe_bench", "mmlu_pro", "mmlu", "coding", "aime_2024", "math_500"
+]
+
+# Modern benchmarks where older/unevaluated models legitimately have true null (blank) values
+NULLABLE_PERCENT_BENCHMARKS = [
+    "genebench_pro"
 ]
 
 
@@ -85,6 +90,18 @@ def validate_csv(file_path="llm_comprehensive_metrics.csv"):
                     errors.append(f"Row {i} ({name}): Benchmark '{bm}' score {val} out of range [0, 100].")
             except ValueError:
                 errors.append(f"Row {i} ({name}): Non-numeric value '{val_str}' for benchmark '{bm}'.")
+
+        # 4b. Nullable percentage benchmark bounds [0, 100] (blank / NA allowed)
+        for bm in NULLABLE_PERCENT_BENCHMARKS:
+            val_str = (row.get(bm) or "").strip()
+            if val_str == "" or val_str.upper() in {"NA", "NULL", "NONE"}:
+                continue
+            try:
+                val = float(val_str)
+                if not (0.0 <= val <= 100.0):
+                    errors.append(f"Row {i} ({name}): Nullable benchmark '{bm}' score {val} out of range [0, 100].")
+            except ValueError:
+                errors.append(f"Row {i} ({name}): Non-numeric value '{val_str}' for nullable benchmark '{bm}'.")
 
         # 5. Arena Elo bounds [800, 2000]
         try:

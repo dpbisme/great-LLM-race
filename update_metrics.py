@@ -54,14 +54,16 @@ CSV_FIELDS = [
     "family", "model_version", "release_date", "access", "params_b",
     "developer", "gpqa", "swe_bench", "arena_elo", "cost_per_m",
     "tokens_per_sec", "mmlu_pro", "tokens_per_dollar", "mmlu", "coding",
-    "aime_2024", "context_k", "active_params_b", "math_500",
+    "aime_2024", "context_k", "active_params_b", "math_500", "genebench_pro",
 ]
 
 NUMERIC_FIELDS = [
     "params_b", "gpqa", "swe_bench", "arena_elo", "cost_per_m",
     "tokens_per_sec", "mmlu_pro", "tokens_per_dollar", "mmlu", "coding",
-    "aime_2024", "context_k", "active_params_b", "math_500",
+    "aime_2024", "context_k", "active_params_b", "math_500", "genebench_pro",
 ]
+
+NULLABLE_NUMERIC_FIELDS = {"genebench_pro"}
 
 # Tracked model families and their metadata
 FAMILY_META = {
@@ -306,6 +308,8 @@ EPOCH_FILE_TO_METRIC = [
     ("math_level_5", "math_500"),
     ("math_500", "math_500"),
     ("math500", "math_500"),
+    ("genebench_pro", "genebench_pro"),
+    ("genebench-pro", "genebench_pro"),
 ]
 
 
@@ -491,6 +495,8 @@ def parse_artificial_analysis_payload(payload):
             ("aime_25", "aime_2024"),
             ("livecodebench", "coding"),
             ("swe_bench_verified", "swe_bench"),
+            ("genebench_pro", "genebench_pro"),
+            ("genebench", "genebench_pro"),
         ]:
             val = normalize_pct(evals.get(aa_key))
             if val is not None and our_key not in scores:
@@ -706,6 +712,7 @@ def discover_new_models(rows, or_catalog, epoch_models, aa_models, min_benchmark
             "context_k": _fmt_num(context_k),
             "active_params_b": _fmt_num(active_params_b),
             "math_500": _fmt_num(cand["scores"].get("math_500", float(prev["math_500"]))),
+            "genebench_pro": _fmt_num(cand["scores"]["genebench_pro"]) if "genebench_pro" in cand["scores"] else "",
         }
 
         new_rows.append({
@@ -760,7 +767,11 @@ def _month_sequence(start_ym, end_ym):
     return out
 
 
-def _to_json_num(val):
+def _to_json_num(val, nullable=False):
+    if val is None or str(val).strip() == "" or str(val).strip().upper() in {"NA", "NULL", "NONE"}:
+        if nullable:
+            return None
+        raise ValueError(f"Unexpected empty value for non-nullable numeric field: {val!r}")
     f = float(val)
     return int(f) if f.is_integer() else round(f, 4)
 
@@ -784,7 +795,7 @@ def sync_json_from_csv(csv_path=MASTER_CSV, milestones_path=MILESTONES_JSON, mon
             "developer": r["developer"],
         }
         for col in NUMERIC_FIELDS:
-            item[col] = _to_json_num(r[col])
+            item[col] = _to_json_num(r.get(col, ""), nullable=(col in NULLABLE_NUMERIC_FIELDS))
         # Preserve exact key order
         ordered = {k: item[k] for k in CSV_FIELDS}
         milestones.append(ordered)
@@ -911,7 +922,19 @@ def run_sync(update_pricing=False, update_benchmarks=False, discover=False, min_
         for metric_key, latest_val in combined_scores.items():
             if metric_key not in row:
                 continue
-            cur_val = float(row[metric_key])
+            raw_cur = (row.get(metric_key) or "").strip()
+            if raw_cur == "" or raw_cur.upper() in {"NA", "NULL", "NONE"}:
+                if 0 <= latest_val <= 100:
+                    benchmark_diffs.append({
+                        "model": version,
+                        "metric": metric_key,
+                        "action": f"— ➔ {latest_val:.1f}%",
+                    })
+                    if update_benchmarks:
+                        row[metric_key] = _fmt_num(latest_val)
+                        row_changed = True
+                continue
+            cur_val = float(raw_cur)
             # Only update when external score differs meaningfully (>= 1.0 pt) and is plausible
             if abs(latest_val - cur_val) >= 1.0 and 0 <= latest_val <= 100:
                 benchmark_diffs.append({
