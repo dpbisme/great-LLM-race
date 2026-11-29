@@ -1,0 +1,14 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+
+# R / RStudio
+.Rhistory
+.RData
+.Rproj.user/
+rsconnect/
