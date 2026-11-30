@@ -82,6 +82,9 @@ FAMILY_META = {
 # Canonical model_version -> known external API / benchmark identifiers
 MODEL_ALIASES = {
     # GPT
+    "GPT-6 Astra": ["openai/gpt-6-astra", "gpt-6-astra", "gpt 6 astra"],
+    "GPT-5.6 Sol": ["openai/gpt-5.6-sol", "gpt-5.6-sol", "gpt-5-6-sol"],
+    "GPT-5.4": ["openai/gpt-5.4", "gpt-5.4", "gpt-5-4"],
     "GPT-5": ["openai/gpt-5", "gpt-5"],
     "GPT-4.5": ["openai/gpt-4.5-preview", "gpt-4.5"],
     "GPT-4o": ["openai/gpt-4o", "openai/gpt-4o-2024-11-20", "gpt-4o"],
@@ -95,6 +98,7 @@ MODEL_ALIASES = {
     "GPT-3.5 Turbo": ["openai/gpt-3.5-turbo", "gpt-3.5-turbo"],
 
     # Claude
+    "Claude Opus 4.8": ["anthropic/claude-opus-4.8", "anthropic/claude-4.8-opus", "claude-opus-4-8"],
     "Claude 4.5 Sonnet": ["anthropic/claude-sonnet-4.5", "anthropic/claude-4.5-sonnet", "claude-sonnet-4-5"],
     "Claude 4 Sonnet": ["anthropic/claude-sonnet-4", "anthropic/claude-4-sonnet", "claude-sonnet-4"],
     "Claude 4 Opus": ["anthropic/claude-opus-4", "anthropic/claude-4-opus", "claude-opus-4"],
@@ -179,8 +183,12 @@ def normalize_name(name):
     if "/" in s:
         s = s.split("/", 1)[1]
     s = re.sub(r":.*$", "", s)
+    # Strip Epoch AI reasoning-effort suffixes (e.g. gpt-5.6-sol_max, qwen4-max_xhigh)
+    s = re.sub(r"_(unknown|max|xhigh|high|medium|low|minimal|none|default|thinking)$", "", s)
     s = re.sub(r"\(.*?\)", "", s)
     s = re.sub(r"[-_]", " ", s)
+    # Normalize version dashes like "claude 4 5" -> "claude 4.5" and "gpt 5 6" -> "gpt 5.6"
+    s = re.sub(r"\b(\d)\s+(\d)\b", r"\1.\2", s)
     s = re.sub(r"\b(instruct|chat|preview|exp|experimental|latest|001|20\d{6}|20\d{2}-\d{2}-\d{2})\b", "", s)
     s = re.sub(r"\s+", " ", s).strip()
     return s
@@ -302,6 +310,18 @@ def fetch_openrouter_catalog():
 # Source 2: Epoch AI Benchmark Hub (GPQA, SWE-bench, MATH, AIME)
 # ==============================================================================
 
+# Exact basename -> our metric key for Epoch AI benchmark_data.zip
+EPOCH_EXACT_FILES = {
+    "gpqa_diamond.csv": "gpqa",
+    "swe_bench_verified.csv": "swe_bench",
+    "otis_mock_aime_2024_2025.csv": "aime_2024",
+    "math_level_5.csv": "math_500",
+    "frontiermath.csv": "frontier_math",
+    "hle_external.csv": "hle",
+    "terminalbench_external.csv": "terminal_bench",
+    "genebench_pro.csv": "genebench_pro",
+}
+
 EPOCH_FILE_TO_METRIC = [
     ("gpqa", "gpqa"),
     ("swe_bench", "swe_bench"),
@@ -366,11 +386,16 @@ def parse_epoch_zip_bytes(raw_zip):
         if not low_member.endswith(".csv"):
             continue
 
-        metric_key = None
-        for substr, mkey in EPOCH_FILE_TO_METRIC:
-            if substr in low_member:
-                metric_key = mkey
-                break
+        base = os.path.basename(low_member)
+        metric_key = EPOCH_EXACT_FILES.get(base)
+        if not metric_key:
+            # Skip sub-variants (e.g., frontiermath_tier_4, frontiermath_erdos, frontierswe)
+            if any(skip in base for skip in ("tier_4", "tiers_1_3", "erdos", "frontierswe", "frontiercode")):
+                continue
+            for substr, mkey in EPOCH_FILE_TO_METRIC:
+                if substr in base:
+                    metric_key = mkey
+                    break
         if not metric_key:
             continue
 
@@ -379,15 +404,19 @@ def parse_epoch_zip_bytes(raw_zip):
             reader = csv.DictReader(io.StringIO(text))
             model_col = _pick_col(
                 reader.fieldnames,
-                ["model_version", "model", "model_id_as_evaluated", "model_id", "model_name"],
+                ["model version", "model_version", "model", "model_id_as_evaluated", "model_id", "model_name", "name"],
             )
             score_col = _pick_col(
                 reader.fieldnames,
-                ["best_score", "mean_score", "score", "accuracy", "pass_at_1", "percent_resolved"],
+                [
+                    "best score (across scorers)", "best_score", "mean_score",
+                    "accuracy mean", "accuracy", "main score", "score",
+                    "pass@1", "pass_at_1", "percent_resolved",
+                ],
             )
             date_col = _pick_col(
                 reader.fieldnames,
-                ["release_date", "evidence_date", "publication_date", "date"],
+                ["release date", "release_date", "evidence_date", "publication_date", "date"],
             )
             if not model_col or not score_col:
                 continue
@@ -589,9 +618,13 @@ def clean_display_name(raw_name, family):
         name = name.split(":", 1)[1].strip() if name.split(":", 1)[0].lower() in {
             "openai", "anthropic", "google", "meta", "mistral", "qwen", "deepseek", "xai", "x-ai"
         } else name.split(":", 1)[0].strip()
+    # Strip Epoch AI reasoning-effort suffixes (e.g. _max, _xhigh, _unknown)
+    name = re.sub(r"_(unknown|max|xhigh|high|medium|low|minimal|none|default|thinking)$", "", name, flags=re.IGNORECASE)
     # Replace hyphens/underscores with spaces if it looks like a raw slug
     if " " not in name and ("-" in name or "_" in name):
         name = re.sub(r"[_-]+", " ", name).title()
+        # Restore version dots like "5 2" -> "5.2"
+        name = re.sub(r"\b(\d)\s+(\d)\b", r"\1.\2", name)
         # Preserve well-known casing
         for proper in ("GPT", "o1", "o3", "o4", "DeepSeek", "Qwen", "Mixtral", "Mistral", "Devstral", "Claude", "Gemini", "Llama", "Grok"):
             name = re.sub(rf"\b{re.escape(proper)}\b", proper, name, flags=re.IGNORECASE)
