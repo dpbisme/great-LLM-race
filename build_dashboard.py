@@ -7,6 +7,10 @@ import numpy as np
 # Uses https://<GOATCOUNTER_CODE>.goatcounter.com; override via env var GOATCOUNTER_CODE
 # or set to "" to disable tracking completely.
 GOATCOUNTER_CODE = os.environ.get("GOATCOUNTER_CODE", "great-llm-race").strip()
+goatcounter_tag = (
+    f'  <script data-goatcounter="https://{GOATCOUNTER_CODE}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>'
+    if GOATCOUNTER_CODE else ""
+)
 
 # Read monthly and milestones JSON
 with open("monthly.json", "r") as f:
@@ -65,19 +69,7 @@ html_content = f"""<!DOCTYPE html>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-  <!-- GoatCounter privacy-friendly analytics (no cookies; skipped on local file:// opens) -->
-  <script>
-    (function() {{
-      const gcCode = {json.dumps(GOATCOUNTER_CODE)};
-      if (gcCode && window.location.protocol !== "file:") {{
-        const s = document.createElement("script");
-        s.async = true;
-        s.src = "https://gc.zgo.at/count.js";
-        s.setAttribute("data-goatcounter", `https://${{gcCode}}.goatcounter.com/count`);
-        document.head.appendChild(s);
-      }}
-    }})();
-  </script>
+{goatcounter_tag}
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
     body {{
