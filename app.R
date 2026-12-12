@@ -44,8 +44,8 @@ m_str_levels <- format(all_months, "%b %Y")
 num_metrics <- c("gpqa", "swe_bench", "arena_elo", "cost_per_m", "tokens_per_dollar",
                  "tokens_per_sec", "mmlu_pro", "mmlu", "coding", "params_b",
                  "aime_2024", "context_k", "active_params_b", "math_500", "genebench_pro",
-                 "hle", "frontier_math", "terminal_bench", "aa_index")
-nullable_metrics <- c("genebench_pro", "hle", "frontier_math", "terminal_bench", "aa_index")
+                 "hle", "frontier_math", "terminal_bench", "aa_index", "biobench")
+nullable_metrics <- c("genebench_pro", "hle", "frontier_math", "terminal_bench", "aa_index", "biobench")
 
 # Expand each family forward across all months from its inception
 expanded_list <- list()
@@ -158,6 +158,13 @@ metric_defs <- list(
     unit = "%",
     default_log = FALSE,
     min = 0, max = 55
+  ),
+  "biobench" = list(
+    label = "Agentic Experimental Biology (LatchBio BioBench %)",
+    short = "BioBench (%)",
+    unit = "%",
+    default_log = FALSE,
+    min = 0, max = 75
   ),
   "hle" = list(
     label = "Expert Frontier Knowledge (Humanity's Last Exam %)",
@@ -283,6 +290,7 @@ get_metric_range <- function(metric_name, is_log = FALSE) {
     "gpqa" = if (is_log) c(log10(10), log10(105)) else c(10, 105),
     "swe_bench" = if (is_log) c(log10(1), log10(95)) else c(-3, 90),
     "genebench_pro" = if (is_log) c(log10(1), log10(100)) else c(-2, 55),
+    "biobench" = if (is_log) c(log10(1), log10(100)) else c(-2, 75),
     "hle" = if (is_log) c(log10(1), log10(100)) else c(-2, 70),
     "frontier_math" = if (is_log) c(log10(1), log10(100)) else c(-2, 70),
     "terminal_bench" = if (is_log) c(log10(1), log10(100)) else c(-2, 90),
@@ -596,6 +604,7 @@ ui <- page_sidebar(
           "Frontier Reasoning: GPQA vs SWE-bench" = "preset_a",
           "Unsaturated Frontier: HLE vs Terminal-Bench" = "preset_frontier_2026",
           "Biomedical & Genomics Frontier: GPQA vs GeneBench-Pro" = "preset_bio",
+          "Agentic Biology Frontier: GPQA vs LatchBio BioBench" = "preset_biobench",
           "Intelligence vs Cost: Tokens/$ vs AA Intelligence Index" = "preset_aa_econ",
           "Reasoning Paradigm: Olympiad Math (AIME) vs SWE-bench" = "preset_reasoning",
           "Long-Context Frontier: Context Window (Log) vs GPQA" = "preset_context",
@@ -869,6 +878,22 @@ ui <- page_sidebar(
           )
         ),
         card_body(
+          div(
+            class = "px-3 py-2 mb-2 rounded border bg-light small text-muted d-flex flex-wrap align-items-center gap-2",
+            tags$b(class = "text-dark", icon("link", class = "text-primary me-1"), "Data Sources:"),
+            tags$a(href = "https://benchmarks.bio", target = "_blank", class = "text-decoration-none", "LatchBio BioBench (benchmarks.bio)"),
+            "•",
+            tags$a(href = "https://www.biorxiv.org/content/10.64898/2026.06.29.735386v2", target = "_blank", class = "text-decoration-none", "GeneBench-Pro (OpenAI / bioRxiv)"),
+            "•",
+            tags$a(href = "https://epoch.ai/benchmarks", target = "_blank", class = "text-decoration-none", "Epoch AI Benchmark Hub"),
+            "•",
+            tags$a(href = "https://artificialanalysis.ai/", target = "_blank", class = "text-decoration-none", "Artificial Analysis"),
+            "•",
+            tags$a(href = "https://openrouter.ai/", target = "_blank", class = "text-decoration-none", "OpenRouter"),
+            "•",
+            tags$a(href = "https://lmarena.ai/", target = "_blank", class = "text-decoration-none", "LMArena"),
+            tags$span(class = "ms-auto text-muted", "(Blank cells denote unevaluated true nulls)")
+          ),
           DTOutput("table_milestones")
         )
       )
@@ -988,6 +1013,17 @@ ui <- page_sidebar(
                     ),
                     tags$td("129 multi-stage computational biology, genomics, and translational biomedicine analysis tasks scored on strict end-to-end pass rate. Unevaluated models are stored as true nulls."),
                     tags$td("GeneBench-Pro preprint & third-party evaluations (Artificial Analysis / Mercor).")
+                  ),
+                  tags$tr(
+                    tags$td(tags$b("LatchBio BioBench (%)")),
+                    tags$td(
+                      "LatchBio (2026)", tags$br(),
+                      tags$a(href = "https://benchmarks.bio", target = "_blank", class = "text-decoration-none", "benchmarks.bio"),
+                      " | ",
+                      tags$a(href = "https://latch.bio/", target = "_blank", class = "text-decoration-none", "latch.bio")
+                    ),
+                    tags$td("1,200+ end-to-end experimental biology analyses in sandboxed bioinformatics environments (single-cell, spatial transcriptomics, variants, pharmacology, oncology). Evaluated with standardized agent harnesses; unevaluated models stored as true nulls."),
+                    tags$td("LatchBio Benchmarks Leaderboard (benchmarks.bio) & Artificial Analysis partnership.")
                   ),
                   tags$tr(
                     tags$td(tags$b("Humanity's Last Exam (HLE %)")),
@@ -1170,7 +1206,7 @@ ui <- page_sidebar(
               class = "small text-muted mb-0",
               tags$li(tags$b("Discrete Milestone Mode: "), "Preserves authentic step-function jumps, where each model family maintains its incumbent capabilities until a newer family version is formally released."),
               tags$li(tags$b("Continuous Smooth Mode: "), "Applies piece-wise linear spline interpolation across months to visualize the steady industry capability velocity and frontier progression."),
-              tags$li(tags$b("True-Null Sparse Benchmarks: "), "Modern unsaturated benchmarks (GeneBench-Pro, HLE, FrontierMath, Terminal-Bench, AA Intelligence Index) store unevaluated historical models as true nulls rather than artificial zeros, cleanly hiding families on those axes until a real score exists."),
+              tags$li(tags$b("True-Null Sparse Benchmarks: "), "Modern unsaturated benchmarks (GeneBench-Pro, LatchBio BioBench, HLE, FrontierMath, Terminal-Bench, AA Intelligence Index) store unevaluated historical models as true nulls rather than artificial zeros, cleanly hiding families on those axes until a real score exists."),
               tags$li(tags$b("Automated Weekly Sync: "), "GitHub Actions periodically syncs live pricing, throughput, benchmark scores, and newly released flagship models from OpenRouter, Epoch AI Benchmark Hub, and Artificial Analysis API v2.")
             )
           )
@@ -1202,6 +1238,11 @@ server <- function(input, output, session) {
       updateSelectInput(session, "x_metric", selected = "gpqa")
       updateCheckboxInput(session, "x_log", value = FALSE)
       updateSelectInput(session, "y_metric", selected = "genebench_pro")
+      updateCheckboxInput(session, "y_log", value = FALSE)
+    } else if (input$preset == "preset_biobench") {
+      updateSelectInput(session, "x_metric", selected = "gpqa")
+      updateCheckboxInput(session, "x_log", value = FALSE)
+      updateSelectInput(session, "y_metric", selected = "biobench")
       updateCheckboxInput(session, "y_log", value = FALSE)
     } else if (input$preset == "preset_aa_econ") {
       updateSelectInput(session, "x_metric", selected = "tokens_per_dollar")
@@ -2065,6 +2106,7 @@ server <- function(input, output, session) {
         `GPQA (%)` = gpqa,
         `SWE-bench (%)` = swe_bench,
         `GeneBench-Pro (%)` = genebench_pro,
+        `BioBench (%)` = biobench,
         `HLE (%)` = hle,
         `FrontierMath (%)` = frontier_math,
         `Terminal-Bench (%)` = terminal_bench,
@@ -2090,7 +2132,7 @@ server <- function(input, output, session) {
       ),
       class = "compact stripe hover"
     ) %>%
-      formatRound(columns = c("AIME 2024 (%)", "MATH-500 (%)", "GPQA (%)", "SWE-bench (%)", "GeneBench-Pro (%)", "HLE (%)", "FrontierMath (%)", "Terminal-Bench (%)", "AA Index", "MMLU-Pro (%)", "MMLU (%)", "HumanEval (%)"), digits = 1) %>%
+      formatRound(columns = c("AIME 2024 (%)", "MATH-500 (%)", "GPQA (%)", "SWE-bench (%)", "GeneBench-Pro (%)", "BioBench (%)", "HLE (%)", "FrontierMath (%)", "Terminal-Bench (%)", "AA Index", "MMLU-Pro (%)", "MMLU (%)", "HumanEval (%)"), digits = 1) %>%
       formatRound(columns = c("Tokens / $"), digits = 0) %>%
       formatCurrency(columns = c("Cost / 1M ($)"), currency = "$", digits = 2)
   })

@@ -33,7 +33,7 @@ latest_year = latest_row["date"][:4]
 num_cols = ["gpqa", "swe_bench", "arena_elo", "cost_per_m", "tokens_per_dollar", 
             "tokens_per_sec", "mmlu_pro", "mmlu", "coding", "params_b",
             "aime_2024", "context_k", "active_params_b", "math_500", "genebench_pro",
-            "hle", "frontier_math", "terminal_bench", "aa_index"]
+            "hle", "frontier_math", "terminal_bench", "aa_index", "biobench"]
 
 for fam in set(m["family"] for m in milestones_data):
     f_miles = sorted([m for m in milestones_data if m["family"] == fam], key=lambda x: x["release_date"])
@@ -157,6 +157,7 @@ html_content = f"""<!DOCTYPE html>
           <option value="preset_a" selected>Frontier Reasoning: GPQA vs SWE-bench</option>
           <option value="preset_frontier_2026">Unsaturated Frontier: HLE vs Terminal-Bench</option>
           <option value="preset_bio">Biomedical & Genomics Frontier: GPQA vs GeneBench-Pro</option>
+          <option value="preset_biobench">Agentic Biology Frontier: GPQA vs LatchBio BioBench</option>
           <option value="preset_aa_econ">Intelligence vs Cost: Tokens/$ vs AA Intelligence Index</option>
           <option value="preset_reasoning">Reasoning Paradigm: Olympiad Math (AIME) vs SWE-bench</option>
           <option value="preset_context">Long-Context Frontier: Context Window (Log) vs GPQA</option>
@@ -493,11 +494,26 @@ html_content = f"""<!DOCTYPE html>
       <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center">
         <div>
           <h3 class="text-base font-bold text-slate-900">Landmark Model Release Dataset (2020 – {latest_year})</h3>
-          <p class="text-xs text-slate-500">{len(milestones_data)} landmark frontier & open-weight releases with 15 evaluated benchmarks</p>
+          <p class="text-xs text-slate-500">{len(milestones_data)} landmark frontier & open-weight releases with 16 evaluated benchmarks</p>
         </div>
         <button id="btnCloseTable" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-sm">
           <i class="fa-solid fa-xmark"></i>
         </button>
+      </div>
+      <div class="px-6 py-2.5 bg-slate-50 border-b border-slate-200 text-[11px] text-slate-600 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span class="font-bold text-slate-700 uppercase tracking-wide"><i class="fa-solid fa-link text-blue-600 mr-1"></i>Data Sources:</span>
+        <a href="https://benchmarks.bio" target="_blank" class="text-blue-600 hover:underline font-medium">LatchBio BioBench (benchmarks.bio)</a>
+        <span class="text-slate-300">•</span>
+        <a href="https://www.biorxiv.org/content/10.64898/2026.06.29.735386v2" target="_blank" class="text-blue-600 hover:underline font-medium">GeneBench-Pro (OpenAI / bioRxiv)</a>
+        <span class="text-slate-300">•</span>
+        <a href="https://epoch.ai/benchmarks" target="_blank" class="text-blue-600 hover:underline font-medium">Epoch AI Benchmark Hub</a>
+        <span class="text-slate-300">•</span>
+        <a href="https://artificialanalysis.ai/" target="_blank" class="text-blue-600 hover:underline font-medium">Artificial Analysis</a>
+        <span class="text-slate-300">•</span>
+        <a href="https://openrouter.ai/" target="_blank" class="text-blue-600 hover:underline font-medium">OpenRouter Pricing</a>
+        <span class="text-slate-300">•</span>
+        <a href="https://lmarena.ai/" target="_blank" class="text-blue-600 hover:underline font-medium">LMArena</a>
+        <span class="text-slate-400 ml-auto">("—" denotes unevaluated true null)</span>
       </div>
       <div class="p-4 border-b border-slate-100 flex items-center justify-between">
         <input id="tblSearch" type="text" placeholder="Filter by model, family, or developer..." class="text-xs border border-slate-300 rounded-lg px-3 py-2 w-72 focus:outline-none focus:ring-2 focus:ring-blue-500" />
@@ -519,6 +535,7 @@ html_content = f"""<!DOCTYPE html>
               <th class="py-2.5 px-3">GPQA</th>
               <th class="py-2.5 px-3">SWE-bench</th>
               <th class="py-2.5 px-3">GeneBench-Pro</th>
+              <th class="py-2.5 px-3">BioBench</th>
               <th class="py-2.5 px-3">HLE</th>
               <th class="py-2.5 px-3">FrontierMath</th>
               <th class="py-2.5 px-3">Terminal-Bench</th>
@@ -649,6 +666,16 @@ html_content = f"""<!DOCTYPE html>
                   </td>
                   <td class="py-2 px-3 text-slate-600">129 multi-stage computational biology, genomics, and translational biomedicine analysis tasks scored on strict end-to-end pass rate. Unevaluated models are stored as true nulls.</td>
                   <td class="py-2 px-3 text-slate-600">GeneBench-Pro preprint & third-party evaluations (Artificial Analysis / Mercor).</td>
+                </tr>
+                <tr class="hover:bg-slate-50/60 transition">
+                  <td class="py-2 px-3 font-semibold text-slate-900">LatchBio BioBench (%)</td>
+                  <td class="py-2 px-3">
+                    <div>LatchBio (2026)</div>
+                    <a href="https://benchmarks.bio" target="_blank" class="text-blue-600 hover:underline">benchmarks.bio</a> | 
+                    <a href="https://latch.bio/" target="_blank" class="text-blue-600 hover:underline">latch.bio</a>
+                  </td>
+                  <td class="py-2 px-3 text-slate-600">1,200+ end-to-end experimental biology analyses in sandboxed bioinformatics environments (single-cell, spatial transcriptomics, variants, pharmacology, oncology). Evaluated with standardized agent harnesses; unevaluated models stored as true nulls.</td>
+                  <td class="py-2 px-3 text-slate-600">LatchBio Benchmarks Leaderboard (benchmarks.bio) & Artificial Analysis partnership.</td>
                 </tr>
                 <tr class="hover:bg-slate-50/60 transition">
                   <td class="py-2 px-3 font-semibold text-slate-900">Humanity's Last Exam (HLE %)</td>
@@ -801,7 +828,7 @@ html_content = f"""<!DOCTYPE html>
           <ul class="list-disc list-inside space-y-1 text-[11px] text-slate-500">
             <li><strong class="text-slate-700">Discrete Milestone Mode:</strong> Preserves authentic step-function jumps, where each model family maintains its incumbent capabilities until a newer family version is formally released.</li>
             <li><strong class="text-slate-700">Continuous Smooth Mode:</strong> Applies piece-wise linear spline interpolation across months to visualize the steady industry capability velocity and frontier progression.</li>
-            <li><strong class="text-slate-700">True-Null Sparse Benchmarks:</strong> Modern unsaturated benchmarks (GeneBench-Pro, HLE, FrontierMath, Terminal-Bench, AA Intelligence Index) store unevaluated historical models as true nulls rather than artificial zeros, cleanly hiding families on those axes until a real score exists.</li>
+            <li><strong class="text-slate-700">True-Null Sparse Benchmarks:</strong> Modern unsaturated benchmarks (GeneBench-Pro, LatchBio BioBench, HLE, FrontierMath, Terminal-Bench, AA Intelligence Index) store unevaluated historical models as true nulls rather than artificial zeros, cleanly hiding families on those axes until a real score exists.</li>
             <li><strong class="text-slate-700">Automated Weekly Sync:</strong> GitHub Actions periodically syncs live pricing, throughput, benchmark scores, and newly released flagship models from OpenRouter, Epoch AI Benchmark Hub, and Artificial Analysis API v2.</li>
           </ul>
         </section>
@@ -973,6 +1000,7 @@ html_content = f"""<!DOCTYPE html>
       "gpqa": {{ label: "PhD-Level Science Reasoning (GPQA Diamond %)", short: "GPQA Diamond (%)", unit: "%", defaultLog: false }},
       "swe_bench": {{ label: "Autonomous Software Engineering (SWE-bench Verified %)", short: "SWE-bench Verified (%)", unit: "%", defaultLog: false }},
       "genebench_pro": {{ label: "Genomics & Quantitative Biology (GeneBench-Pro %)", short: "GeneBench-Pro (%)", unit: "%", defaultLog: false }},
+      "biobench": {{ label: "Agentic Experimental Biology (LatchBio BioBench %)", short: "BioBench (%)", unit: "%", defaultLog: false }},
       "hle": {{ label: "Expert Frontier Knowledge (Humanity's Last Exam %)", short: "HLE (%)", unit: "%", defaultLog: false }},
       "frontier_math": {{ label: "Research-Level Math (FrontierMath %)", short: "FrontierMath (%)", unit: "%", defaultLog: false }},
       "terminal_bench": {{ label: "Autonomous CLI & Systems Engineering (Terminal-Bench %)", short: "Terminal-Bench (%)", unit: "%", defaultLog: false }},
@@ -1000,6 +1028,7 @@ html_content = f"""<!DOCTYPE html>
         case "gpqa": return isLog ? [Math.log10(10), Math.log10(105)] : [10, 105];
         case "swe_bench": return isLog ? [Math.log10(1), Math.log10(95)] : [-3, 90];
         case "genebench_pro": return isLog ? [Math.log10(1), Math.log10(100)] : [-2, 55];
+        case "biobench": return isLog ? [Math.log10(1), Math.log10(100)] : [-2, 75];
         case "hle": return isLog ? [Math.log10(1), Math.log10(100)] : [-2, 70];
         case "frontier_math": return isLog ? [Math.log10(1), Math.log10(100)] : [-2, 70];
         case "terminal_bench": return isLog ? [Math.log10(1), Math.log10(100)] : [-2, 90];
@@ -1185,6 +1214,8 @@ html_content = f"""<!DOCTYPE html>
         setAxes("hle", false, "terminal_bench", false);
       }} else if (p === "preset_bio") {{
         setAxes("gpqa", false, "genebench_pro", false);
+      }} else if (p === "preset_biobench") {{
+        setAxes("gpqa", false, "biobench", false);
       }} else if (p === "preset_aa_econ") {{
         setAxes("tokens_per_dollar", true, "aa_index", false);
       }} else if (p === "preset_reasoning") {{
@@ -1629,6 +1660,7 @@ html_content = f"""<!DOCTYPE html>
           <td class="py-2 px-3 font-mono">${{d.gpqa}}%</td>
           <td class="py-2 px-3 font-mono">${{d.swe_bench}}%</td>
           <td class="py-2 px-3 font-mono ${{d.genebench_pro != null ? 'text-emerald-700 font-semibold' : 'text-slate-400'}}">${{d.genebench_pro != null ? d.genebench_pro + '%' : '—'}}</td>
+          <td class="py-2 px-3 font-mono ${{d.biobench != null ? 'text-emerald-700 font-semibold' : 'text-slate-400'}}">${{d.biobench != null ? d.biobench + '%' : '—'}}</td>
           <td class="py-2 px-3 font-mono ${{d.hle != null ? 'text-indigo-700 font-semibold' : 'text-slate-400'}}">${{d.hle != null ? d.hle + '%' : '—'}}</td>
           <td class="py-2 px-3 font-mono ${{d.frontier_math != null ? 'text-indigo-700 font-semibold' : 'text-slate-400'}}">${{d.frontier_math != null ? d.frontier_math + '%' : '—'}}</td>
           <td class="py-2 px-3 font-mono ${{d.terminal_bench != null ? 'text-indigo-700 font-semibold' : 'text-slate-400'}}">${{d.terminal_bench != null ? d.terminal_bench + '%' : '—'}}</td>
@@ -1838,6 +1870,7 @@ html_content = f"""<!DOCTYPE html>
 
           const ctxStr = famRow.context_k >= 1000 ? `${{(famRow.context_k / 1000).toFixed(1)}}M` : `${{famRow.context_k}}k`;
           const gbLine = (famRow.genebench_pro != null) ? `<b>GeneBench-Pro:</b> ${{famRow.genebench_pro.toFixed(1)}}%<br>` : "";
+          const bbLine = (famRow.biobench != null) ? `<b>LatchBio BioBench:</b> ${{famRow.biobench.toFixed(1)}}%<br>` : "";
           const hoverText = `
             <b style="font-size:14px; color:${{col}};">${{famRow.family}} — ${{famRow.model_version}}</b><br>
             <b>Developer:</b> ${{famRow.developer}} (${{famRow.access}})<br>
@@ -1845,7 +1878,7 @@ html_content = f"""<!DOCTYPE html>
             <b>Context Window:</b> ${{ctxStr}} tokens<br>
             <b>${{xMeta.short}}:</b> ${{xVal.toLocaleString(undefined, {{maximumFractionDigits: 1}})}} ${{xMeta.unit}}<br>
             <b>${{yMeta.short}}:</b> ${{yVal.toLocaleString(undefined, {{maximumFractionDigits: 1}})}} ${{yMeta.unit}}<br>
-            ${{gbLine}}<b>Olympiad Math (AIME):</b> ${{famRow.aime_2024.toFixed(1)}}%<br>
+            ${{gbLine}}${{bbLine}}<b>Olympiad Math (AIME):</b> ${{famRow.aime_2024.toFixed(1)}}%<br>
             <b>Throughput:</b> ${{Math.round(famRow.tokens_per_sec)}} tok/s | <b>Cost:</b> $${{famRow.cost_per_m.toFixed(2)}} / 1M tok
           `;
 

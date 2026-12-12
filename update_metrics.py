@@ -55,17 +55,17 @@ CSV_FIELDS = [
     "developer", "gpqa", "swe_bench", "arena_elo", "cost_per_m",
     "tokens_per_sec", "mmlu_pro", "tokens_per_dollar", "mmlu", "coding",
     "aime_2024", "context_k", "active_params_b", "math_500", "genebench_pro",
-    "hle", "frontier_math", "terminal_bench", "aa_index",
+    "hle", "frontier_math", "terminal_bench", "aa_index", "biobench",
 ]
 
 NUMERIC_FIELDS = [
     "params_b", "gpqa", "swe_bench", "arena_elo", "cost_per_m",
     "tokens_per_sec", "mmlu_pro", "tokens_per_dollar", "mmlu", "coding",
     "aime_2024", "context_k", "active_params_b", "math_500", "genebench_pro",
-    "hle", "frontier_math", "terminal_bench", "aa_index",
+    "hle", "frontier_math", "terminal_bench", "aa_index", "biobench",
 ]
 
-NULLABLE_NUMERIC_FIELDS = {"genebench_pro", "hle", "frontier_math", "terminal_bench", "aa_index"}
+NULLABLE_NUMERIC_FIELDS = {"genebench_pro", "hle", "frontier_math", "terminal_bench", "aa_index", "biobench"}
 
 # Tracked model families and their metadata
 FAMILY_META = {
@@ -543,6 +543,8 @@ def parse_artificial_analysis_payload(payload):
             ("terminal_bench_hard", "terminal_bench"),
             ("terminal_bench", "terminal_bench"),
             ("terminalbench", "terminal_bench"),
+            ("biobench", "biobench"),
+            ("biobench_hard", "biobench"),
         ]:
             val = normalize_pct(evals.get(aa_key))
             if val is not None and our_key not in scores:
@@ -779,6 +781,7 @@ def discover_new_models(rows, or_catalog, epoch_models, aa_models, min_benchmark
             "frontier_math": _fmt_num(cand["scores"]["frontier_math"]) if "frontier_math" in cand["scores"] else "",
             "terminal_bench": _fmt_num(cand["scores"]["terminal_bench"]) if "terminal_bench" in cand["scores"] else "",
             "aa_index": _fmt_num(cand["scores"]["aa_index"]) if "aa_index" in cand["scores"] else "",
+            "biobench": _fmt_num(cand["scores"]["biobench"]) if "biobench" in cand["scores"] else "",
         }
 
         new_rows.append({

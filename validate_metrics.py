@@ -15,7 +15,7 @@ EXPECTED_COLUMNS = [
     "developer", "gpqa", "swe_bench", "arena_elo", "cost_per_m",
     "tokens_per_sec", "mmlu_pro", "tokens_per_dollar", "mmlu", "coding",
     "aime_2024", "context_k", "active_params_b", "math_500", "genebench_pro",
-    "hle", "frontier_math", "terminal_bench", "aa_index"
+    "hle", "frontier_math", "terminal_bench", "aa_index", "biobench"
 ]
 
 VALID_FAMILIES = {
@@ -30,7 +30,7 @@ PERCENT_BENCHMARKS = [
 
 # Modern benchmarks where older/unevaluated models legitimately have true null (blank) values
 NULLABLE_PERCENT_BENCHMARKS = [
-    "genebench_pro", "hle", "frontier_math", "terminal_bench"
+    "genebench_pro", "hle", "frontier_math", "terminal_bench", "biobench"
 ]
 
 # Nullable composite index metrics (e.g., Artificial Analysis Intelligence Index, 0-150)
